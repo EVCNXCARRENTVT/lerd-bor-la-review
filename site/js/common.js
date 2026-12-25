@@ -16,7 +16,7 @@ const today = (off = 0) => new Date(Date.now() + off * 864e5).toLocaleDateString
 const when = t => new Date(t).toLocaleString('th-TH', {timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 
 let toastT;
-function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className = 's' + (bad ? ' e' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 3200) }
+function toast(m, bad) { const t = $('#toast'); t.textContent = m; if (t.showPopover) { t.popover = 'manual'; if (t.matches(':popover-open')) t.hidePopover(); t.showPopover() } t.className = 's' + (bad ? ' e' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 3200) }
 function dialog(html, narrow) {
   const d = $('#dlg'); d.className = narrow ? 'n' : ''; d.innerHTML = `<div class="in">${html}</div>`;
   if (!d.open) d.showModal(); d.scrollTop = 0; return d;

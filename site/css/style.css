@@ -203,3 +203,4 @@ img.qr{max-width:280px;width:100%;margin:auto;display:block}
 .dots2{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px}.dots2 button{width:7px;height:7px;min-height:0;min-width:0;padding:0;border:0;border-radius:99px;background:#ffffff80}.dots2 button.on{width:20px;background:#fff}
 .ct{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:10px 16px;border-radius:12px;color:#fff;text-decoration:none}.ct.wa{background:#128c4a}.ct.ms{background:#0a66ff}.ct.fb{background:#1b4fa0}.ct.tel{background:#161010}
 @media(max-width:760px){.shop .dock{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#toast[popover]{top:auto;right:auto;margin:0;border:0;overflow:visible}

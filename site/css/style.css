@@ -171,3 +171,4 @@ a.go{display:block;text-align:center;background:var(--pink);color:#fff;text-deco
 .pm{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer}.pm.on{border-color:var(--pink);background:var(--blush)}.pm input{width:auto}
 img.qr{max-width:280px;width:100%;margin:auto;display:block}
 @media(max-width:760px){.pd{grid-template-columns:1fr}.gal{flex-direction:column-reverse}.gal .pic{width:100%;flex:none}.gal .thumbs{flex-direction:row;overflow-x:auto;max-width:100%}}
+.pm .end{margin-left:auto;white-space:nowrap}

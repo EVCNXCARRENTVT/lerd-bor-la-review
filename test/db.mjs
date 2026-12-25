@@ -109,4 +109,17 @@ const row=(await db.query('select cod_fee_lak f,shipping_lak s from orders where
 const c2=await f('anon','place_order',{...cust,phone:'02088888889',pay_method:'transfer',slip:'123e4567-e89b-12d3-a456-426614174001.jpg',items:[{variant_id:V[1],qty:1}]});
 assert.equal(c2.total_lak,420000);
 ok('COD บวก 3% ของค่าสินค้า ไม่คิดค่าส่ง ส่วนโอนก่อนคิดค่าส่งเหมือนเดิม');
+await db.exec(fs.readFileSync(new URL('../db/express.sql',import.meta.url),'utf8'));
+await f('stock','adjust_stock',V[1],5,'นับ');
+const e1=await f('anon','place_order',{...cust,phone:'02099990001',express:'2',items:[{variant_id:V[1],qty:1}]});
+assert.equal(e1.total_lak,390000+50000+11700);
+const e2=await f('anon','place_order',{...cust,phone:'02099990002',items:[{variant_id:V[1],qty:1}]});
+assert.equal(e2.total_lak,390000+11700);
+await bad(f('anon','place_order',{...cust,phone:'02099990003',express:'9',items:[{variant_id:V[1],qty:1}]}),/bad_input/);
+assert.equal((await db.query('select express from orders where no=$1',[e1.no])).rows[0].express,true);
+const e3=await f('anon','place_order',{...cust,phone:'02099990004',courier:'มีไซ (ມີໄຊ)',items:[{variant_id:V[1],qty:1}]});
+const e4=await f('anon','place_order',{...cust,phone:'02099990005',courier:'<x>',items:[{variant_id:V[1],qty:1}]});
+const cr=async no=>(await db.query('select courier from orders where no=$1',[no])).rows[0].courier;
+assert.deepEqual([await cr(e3.no),await cr(e4.no),await cr(e1.no)],['มีไซ (ມີໄຊ)','','']);
+ok('ส่งปกติฟรี ส่งด่วนคิดตามระยะ และ 3% คิดจากค่าสินค้า');
 console.log(n,'passed');

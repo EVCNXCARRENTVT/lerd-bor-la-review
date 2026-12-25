@@ -86,7 +86,7 @@ function renderShop() {
   <footer class="info"><div class="w g2">
     ${s.phone || wa || /^https:\/\//.test(s.facebook) ? `<div><h2>${t('contact')}</h2><p>${esc(s.phone)}</p>${wa ? `<p><a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ''}${/^https:\/\//.test(s.facebook) ? `<p><a href="${esc(s.facebook)}" target="_blank" rel="noopener">Facebook</a></p>` : ''}</div>` : ''}
     ${s.address ? `<div><h2>${t('where')}</h2><p style="white-space:pre-line">${esc(s.address)}</p></div>` : ''}
-    <div><h2>${t('delivery')}</h2><p>${t('ship')} ${show(s.shipping_lak)}</p>${+s.free_ship_lak ? `<p>${t('freeOver', show(s.free_ship_lak))}</p>` : ''}</div>
+    <div><h2>${t('delivery')}</h2><p>${+s.shipping_lak ? `${t('ship')} ${show(s.shipping_lak)}` : tm('freeShip')}</p>${+s.free_ship_lak ? `<p>${t('freeOver', show(s.free_ship_lak))}</p>` : ''}</div>
   </div></footer>
   <nav class="dock"><button data-act="top">${icon('home')}${tm('home')}</button><button data-act="favs">${icon('heart')}${tm('fav')}</button><button data-act="account">${icon('user')}${tm('account')}</button><button data-act="cart">${icon('bag')}${t('cart')}<b class="cartN"></b></button></nav>`;
   drawGrid(); saveCart();

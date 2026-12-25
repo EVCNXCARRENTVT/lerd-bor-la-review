@@ -11,42 +11,88 @@ const pname = p => lang === 'lo' && p.name_lo ? p.name_lo : p.name;
 const live = p => p.variants.filter(v => v.active);
 const find = vid => { for (const p of PRODS) { const v = live(p).find(v => v.id === vid); if (v) return [v, p] } return null };
 const show = lak => money(lak, SET, cur);
-const saveCart = () => { mem.set('lbl-cart', cart); const b = $('#cartN'); if (b) b.textContent = cart.reduce((a, i) => a + i.qty, 0) };
+const saveCart = () => { mem.set('lbl-cart', cart); const n = cart.reduce((a, i) => a + i.qty, 0); $$('.cartN').forEach(b => b.textContent = n || '') };
 
 async function loadShop() {
   [SET, PRODS] = await Promise.all([api.settings(), api.products()]);
   PRODS = PRODS.filter(p => p.active);
   cart = cart.filter(i => find(i.variant_id)).map(i => ({...i, qty: Math.min(i.qty, find(i.variant_id)[0].stock)})).filter(i => i.qty > 0);
 }
+const M = {
+  th: {new: 'ใหม่', rec: 'แนะนำ', low: 'ราคาต่ำไปสูง', high: 'ราคาสูงไปต่ำ', off: 'ส่วนลดมากสุด', sizes: 'ทุกไซซ์', colors: 'ทุกสี', fav: 'ที่ถูกใจ', home: 'หน้าแรก', noFav: 'ยังไม่มีรุ่นที่กดหัวใจ', clear: 'ล้างตัวกรอง', upTo: 'ลดสูงสุด {n}%', items: '{n} รุ่น'},
+  lo: {new: 'ໃໝ່', rec: 'ແນະນຳ', low: 'ລາຄາຕ່ຳຫາສູງ', high: 'ລາຄາສູງຫາຕ່ຳ', off: 'ສ່ວນຫຼຸດຫຼາຍສຸດ', sizes: 'ທຸກໄຊສ໌', colors: 'ທຸກສີ', fav: 'ທີ່ມັກ', home: 'ໜ້າຫຼັກ', noFav: 'ຍັງບໍ່ມີລຸ້ນທີ່ກົດຫົວໃຈ', clear: 'ລ້າງຕົວກອງ', upTo: 'ຫຼຸດສູງສຸດ {n}%', items: '{n} ລຸ້ນ'},
+  en: {new: 'New', rec: 'Recommended', low: 'Price: low to high', high: 'Price: high to low', off: 'Biggest discount', sizes: 'All sizes', colors: 'All colours', fav: 'Saved', home: 'Home', noFav: 'Nothing saved yet', clear: 'Clear filters', upTo: 'Up to {n}% off', items: '{n} styles'}
+};
+const tm = (k, n) => (M[lang] || M.th)[k].replace('{n}', n);
+let favs = mem.get('lbl-fav', []), favOnly = false, sortBy = 'rec', fsize = '', fcolor = '';
+const offPct = p => p.old_price_lak ? Math.round((1 - p.price_lak / p.old_price_lak) * 100) : 0;
+const isNew = p => p.created_at && Date.now() - new Date(p.created_at) < 14 * 864e5;
+const ICON = {
+  heart: 'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 15 12 20Z', bag: 'M5 8h14l-1 12H6L5 8Zm4 2V6a3 3 0 0 1 6 0v4', box: 'M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0l9 4 9-4m-9 4v10', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4v-9Z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12l4 4'
+};
+const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+
 function renderShop() {
-  document.body.className = ''; document.documentElement.lang = lang;
-  const s = SET, wa = cleanPhone(s.whatsapp).replace('+', '');
+  document.body.className = 'shop'; document.documentElement.lang = lang;
+  const s = SET, wa = cleanPhone(s.whatsapp).replace('+', ''), maxOff = Math.max(0, ...PRODS.map(offPct));
+  const cats = CATS.filter(c => PRODS.some(p => p.category === c));
+  const sizes = uniq(PRODS.flatMap(p => live(p).map(v => v.size))).sort(sizeSort), colors = uniq(PRODS.flatMap(p => live(p).map(v => v.color)));
+  const deals = [maxOff ? tm('upTo', maxOff) : '', +s.free_ship_lak ? t('freeOver', show(s.free_ship_lak)) : ''].filter(Boolean);
+  const sel = (id, label, list, val) => `<select id="${id}" aria-label="${label}">${list.map(([v, n]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   $('#app').innerHTML = `${api.demo ? `<div class="demo"><div class="w">โหมดทดลอง: สินค้าและออเดอร์เป็นข้อมูลตัวอย่าง เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีการสั่งซื้อจริง</div></div>` : ''}
+  ${deals.length ? `<div class="strip">${deals.map(d => `<span>${esc(d)}</span>`).join('')}</div>` : ''}
   <header class="top"><div class="w">
     <button class="name" data-act="home">LERD BOR LA <i>Review</i></button>
-    <select id="lang" aria-label="ภาษา">${[['th', 'ไทย'], ['lo', 'ລາວ'], ['en', 'EN']].map(([v, n]) => `<option value="${v}"${v === lang ? ' selected' : ''}>${n}</option>`).join('')}</select>
-    <select id="cur" aria-label="สกุลเงิน">${[['LAK', '₭ กีบ'], ['THB', '฿ บาท'], ['USD', '$ ดอลลาร์']].map(([v, n]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${lang === 'th' ? n : CUR[v] + ' ' + v}</option>`).join('')}</select>
-    <button class="trk" data-act="track">${t('track')}</button>
-    <button class="main" data-act="cart">${t('cart')} <span id="cartN"></span></button>
+    <label class="find">${icon('search')}<input id="q" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"></label>
+    ${sel('lang', 'ภาษา', [['th', 'ไทย'], ['lo', 'ລາວ'], ['en', 'EN']], lang)}
+    ${sel('cur', 'สกุลเงิน', [['LAK', '₭ LAK'], ['THB', '฿ THB'], ['USD', '$ USD']], cur)}
+    <button class="ib desk" data-act="favs" aria-label="${tm('fav')}">${icon('heart')}</button>
+    <button class="ib desk" data-act="track" aria-label="${t('track')}" title="${t('track')}">${icon('box')}</button>
+    <button class="ib desk" data-act="cart" aria-label="${t('cart')}">${icon('bag')}<b class="cartN"></b></button>
   </div></header>
-  <section class="hero"><div class="l"><img src="img/logo.png" alt="LERD BOR LA Review"><p>${t('tag')}</p><div class="row"><button class="main" data-act="shop">${t('shopNow')}</button><button data-act="track">${t('track')}</button></div></div><div class="r">${shoe('heels', '#f4e3c8')}</div></section>
-  <section class="w bar stackv" id="list"><div class="row sp"><h1>${t('title')}</h1><input id="q" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"></div>
-    <div class="chips">${['all', ...CATS.filter(c => PRODS.some(p => p.category === c))].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div></section>
+  <section class="promo"><div class="w"><div><img src="img/logo.png" alt="LERD BOR LA Review"></div><div class="pr"><p>${maxOff ? tm('upTo', maxOff) : t('tag')}</p><button data-act="shop">${t('shopNow')}</button></div><div class="art">${shoe('heels', '#f4e3c8')}</div></div></section>
+  ${cats.length ? `<nav class="w circles"><button data-cat="all"><span>${shoe('flats', '#e0145c')}</span>${t('all')}</button>${cats.map(c => { const p = PRODS.find(p => p.category === c); return `<button data-cat="${c}"><span>${picture(p)}</span>${t(c)}</button>` }).join('')}</nav>` : ''}
+  <section class="filters" id="list"><div class="w"><div class="chips">${['all', ...cats].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div>
+    <div class="fsel">${sel('sortBy', tm('rec'), ['rec', 'new', 'low', 'high', 'off'].map(k => [k, tm(k)]), sortBy)}${sel('fsize', t('size'), [['', tm('sizes')], ...sizes.map(x => [x, t('size') + ' ' + x])], fsize)}${sel('fcolor', t('color'), [['', tm('colors')], ...colors.map(x => [x, x])], fcolor)}<span class="count" id="count"></span></div></div></section>
   <main class="w grid" id="grid"></main>
   <footer class="info"><div class="w g2">
     ${s.phone || wa || /^https:\/\//.test(s.facebook) ? `<div><h2>${t('contact')}</h2><p>${esc(s.phone)}</p>${wa ? `<p><a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ''}${/^https:\/\//.test(s.facebook) ? `<p><a href="${esc(s.facebook)}" target="_blank" rel="noopener">Facebook</a></p>` : ''}</div>` : ''}
     ${s.address ? `<div><h2>${t('where')}</h2><p style="white-space:pre-line">${esc(s.address)}</p></div>` : ''}
     <div><h2>${t('delivery')}</h2><p>${t('ship')} ${show(s.shipping_lak)}</p>${+s.free_ship_lak ? `<p>${t('freeOver', show(s.free_ship_lak))}</p>` : ''}</div>
-  </div></footer>`;
+  </div></footer>
+  <nav class="dock"><button data-act="top">${icon('home')}${tm('home')}</button><button data-act="favs">${icon('heart')}${tm('fav')}</button><button data-act="track">${icon('box')}${t('track')}</button><button data-act="cart">${icon('bag')}${t('cart')}<b class="cartN"></b></button></nav>`;
   drawGrid(); saveCart();
 }
 function drawGrid() {
-  const q = query.trim().toLowerCase(), list = PRODS.filter(p => (cat === 'all' || p.category === cat) && (!q || [p.name, p.name_lo, p.code].join(' ').toLowerCase().includes(q)));
+  const q = query.trim().toLowerCase();
+  const list = PRODS.filter(p => (cat === 'all' || p.category === cat) && (!favOnly || favs.includes(p.id)) && (!q || [p.name, p.name_lo, p.code].join(' ').toLowerCase().includes(q))
+    && (!fsize && !fcolor || live(p).some(v => (!fsize || v.size === fsize) && (!fcolor || v.color === fcolor) && v.stock > 0)));
+  const by = {new: (a, b) => b.id - a.id, low: (a, b) => a.price_lak - b.price_lak, high: (a, b) => b.price_lak - a.price_lak, off: (a, b) => offPct(b) - offPct(a)}[sortBy];
+  if (by) list.sort(by);
+  $$('[data-act=favs]').forEach(b => b.classList.toggle('act', favOnly));
+  if ($('#count')) $('#count').textContent = tm('items', list.length);
+  const filtered = favOnly || q || fsize || fcolor || cat !== 'all';
   $('#grid').innerHTML = list.map(p => {
-    const vs = live(p), out = !vs.some(v => v.stock > 0), dots = uniq(vs.map(v => hex(v.hex)));
-    return `<button class="card" data-prod="${p.id}"><span class="pic">${picture(p)}${out ? `<em>${t('sold')}</em>` : p.old_price_lak ? `<em>${t('sale')}</em>` : ''}</span><span class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${esc(pname(p))}</span><span class="price">${show(p.price_lak)}${p.old_price_lak ? `<s>${show(p.old_price_lak)}</s>` : ''}</span></button>`;
-  }).join('') || `<p class="empty">${t('none')}</p>`;
+    const vs = live(p), out = !vs.some(v => v.stock > 0), dots = uniq(vs.map(v => hex(v.hex))), off = offPct(p), fav = favs.includes(p.id);
+    return `<article class="card"><div class="pic"><button class="open" data-prod="${p.id}" aria-label="${esc(pname(p))}">${picture(p, fcolor && vs.find(v => v.color === fcolor)?.hex)}</button>${out ? `<em class="sold">${t('sold')}</em>` : off ? `<em>-${off}%</em>` : isNew(p) ? `<em class="nw">${tm('new')}</em>` : ''}<button class="heart${fav ? ' on' : ''}" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${tm('fav')}">${icon('heart')}</button></div>
+      <p class="nm">${esc(pname(p))}</p><div class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}</div>
+      <div class="buy"><span class="price${off ? ' cut' : ''}">${show(p.price_lak)}${off ? `<s>${show(p.old_price_lak)}</s>` : ''}</span><button class="qa" data-prod="${p.id}" aria-label="${t('add')}"${out ? ' disabled' : ''}>${icon('bag')}</button></div></article>`;
+  }).join('') || `<div class="empty"><p>${favOnly ? tm('noFav') : t('none')}</p>${filtered ? `<button data-act="clear">${tm('clear')}</button>` : ''}</div>`;
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const {fav, act} = b.dataset;
+  if (fav) { const id = +fav, on = !favs.includes(id); favs = on ? [...favs, id] : favs.filter(x => x !== id); mem.set('lbl-fav', favs); if (favOnly) drawGrid(); else { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) } }
+  else if (act === 'favs') { favOnly = !favOnly; drawGrid(); $('#list').scrollIntoView({behavior: 'smooth'}) }
+  else if (act === 'top') { favOnly = false; drawGrid(); scrollTo({top: 0, behavior: 'smooth'}) }
+  else if (act === 'clear') { favOnly = false; query = fsize = fcolor = ''; cat = 'all'; renderShop() }
+  else if (b.closest('.circles')) $('#list').scrollIntoView({behavior: 'smooth'});
+});
+document.addEventListener('change', e => {
+  const {id, value} = e.target;
+  if (id === 'sortBy') sortBy = value; else if (id === 'fsize') fsize = value; else if (id === 'fcolor') fcolor = value; else return;
+  drawGrid();
+});
 function productDlg(p, color, size) {
   const vs = live(p), colors = uniq(vs.map(v => v.color));
   color ||= (vs.find(v => v.stock > 0) || vs[0])?.color;

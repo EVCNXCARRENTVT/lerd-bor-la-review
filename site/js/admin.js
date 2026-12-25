@@ -1,6 +1,6 @@
 // หลังบ้านสำหรับทีมงาน
 const ROLES = {owner: 'เจ้าของ', sales: 'แอดมินขาย', stock: 'พนักงานสต็อก', accountant: 'บัญชี', driver: 'พนักงานส่ง', pending: 'รอเจ้าของอนุมัติ'};
-const TABS = [['orders', 'ออเดอร์', 'owner sales stock accountant'], ['pos', 'ขายหน้าร้าน/เพจ', 'owner sales'], ['stock', 'สต็อก', 'owner stock accountant sales'], ['products', 'สินค้า', 'owner sales'], ['report', 'ยอดขายและกำไร', 'owner accountant'], ['expenses', 'ค่าใช้จ่าย', 'owner accountant'], ['team', 'ทีมงาน', 'owner'], ['settings', 'ตั้งค่า', 'owner accountant'], ['jobs', 'งานส่งของ', 'driver']];
+const TABS = [['orders', 'ออเดอร์', 'owner sales stock accountant'], ['pos', 'ขายหน้าร้าน/เพจ', 'owner sales'], ['stock', 'สต็อก', 'owner stock accountant sales'], ['products', 'สินค้า', 'owner sales'], ['report', 'ยอดขายและกำไร', 'owner accountant'], ['customers', 'ลูกค้า', 'owner sales'], ['expenses', 'ค่าใช้จ่าย', 'owner accountant'], ['team', 'ทีมงาน', 'owner'], ['settings', 'ตั้งค่า', 'owner accountant'], ['jobs', 'งานส่งของ', 'driver']];
 const ST = {new: ['ใหม่', 'p'], confirmed: ['ยืนยันแล้ว', 'o'], packed: ['แพ็กแล้ว', 'o'], shipping: ['กำลังส่ง', 'o'], delivered: ['ส่งถึงแล้ว', 'g'], cancelled: ['ยกเลิก', 'r']};
 const PAY = {unpaid: ['ยังไม่จ่าย', 'r'], collected: ['คนส่งเก็บเงินแล้ว รอส่งยอด', 'o'], paid: ['จ่ายแล้ว', 'g'], refunded: ['คืนเงินแล้ว', '']};
 const CH = {web: 'เว็บ', page: 'เพจ', store: 'หน้าร้าน'};
@@ -71,6 +71,32 @@ function renderNewPassword() {
   $('#np').onsubmit = e => { e.preventDefault(); const {password} = formData(e.target); busy(e.submitter, async () => { await api.newPassword(password); toast('เปลี่ยนรหัสแล้ว'); history.replaceState(null, '', location.pathname + '#admin'); await renderAdmin() }) };
 }
 
+// ตอนนี้ของอยู่ที่ใคร เงินอยู่ที่ไหน และใครทำอะไรไปแล้ว
+function orderWhere(o) {
+  const h = o.history || [], last = k => [...h].reverse().find(e => e.s === k);
+  const driver = last('shipping')?.driver;
+  const goods = {new: 'ของอยู่ในสต็อก · รอแอดมินยืนยัน', confirmed: 'ของอยู่ในสต็อก · รอพนักงานสต็อกแพ็ก', packed: 'แพ็กแล้ว อยู่ที่ร้าน · รอส่งออก',
+    shipping: o.driver_id ? `ของอยู่กับพนักงานส่ง${driver ? ' ' + driver : ''}` : `ของอยู่กับขนส่ง ${o.courier || ''}${o.tracking ? ' · เลขพัสดุ ' + o.tracking : ''}`,
+    delivered: 'ของถึงลูกค้าแล้ว', cancelled: 'ยกเลิกแล้ว ของกลับเข้าสต็อก'}[o.status];
+  const money = {unpaid: o.pay_method === 'cod' ? 'ยังไม่เก็บเงิน (เก็บปลายทาง)' : o.slip_path ? 'ลูกค้าแนบสลิปแล้ว รอตรวจเงินเข้า' : 'ยังไม่ได้รับเงิน',
+    collected: 'เงินอยู่กับคนส่ง รอส่งยอดให้ร้าน', paid: 'ร้านรับเงินแล้ว', refunded: 'คืนเงินแล้ว'}[o.pay_status];
+  const what = (e, i) => !i ? 'สั่งซื้อ' : e.s !== h[i - 1].s ? {confirmed: 'ยืนยันออเดอร์', packed: 'แพ็กแล้ว', shipping: 'ส่งของออก', delivered: 'ส่งถึงแล้ว', cancelled: 'ยกเลิก'}[e.s] || e.s : PAY[e.p][0];
+  return `<div class="where"><div><b>ของ:</b> ${esc(goods)}</div><div><b>เงิน:</b> ${money}</div>
+    ${h.length ? `<details><summary>ประวัติ: ล่าสุด ${esc(h[h.length - 1].by)}</summary>${h.map((e, i) => `<div class="row sp sm"><span>${what(e, i)} · ${esc(e.by)}${e.s === 'shipping' && e.driver && what(e, i) === 'ส่งของออก' ? ' → ' + esc(e.driver) : ''}</span><span class="mute">${when(e.at)}</span></div>`).join('')}</details>` : ''}</div>`;
+}
+
+// แถวสินค้าในออเดอร์: รูป รหัส สี ไซซ์ จำนวน ราคา ให้คนแพ็กหยิบไม่ผิด
+function itemRow(i) {
+  const p = (A.prods || []).find(p => p.variants.some(v => v.id === i.variant_id)), v = p?.variants.find(v => v.id === i.variant_id);
+  return `<div class="oline">${p && imgUrl(p.image_url) ? `<button class="pic" data-zoom="${p.id}" aria-label="ดูรูปใหญ่ ${esc(i.name)}">${picture(p, v?.hex)}</button>` : `<span class="pic">${p ? picture(p, v?.hex) : ''}</span>`}
+    <div><b>${esc(i.name)}</b><div class="sm mute">${esc(p?.code || '')}</div><div class="attr"><span>สี <b>${esc(i.color)}</b></span><span>ไซซ์ <b>${esc(i.size)}</b></span><span class="q">× ${i.qty}</span></div>
+    <div class="sm">${fmt(i.price_lak)}${i.qty > 1 ? ` · รวม ${fmt(i.price_lak * i.qty)}` : ''}</div></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-zoom]'); if (!b) return;
+  const p = (A.prods || []).find(p => p.id === +b.dataset.zoom); if (p) dialog(`${head(p.code + ' ' + p.name)}<div class="zoom">${picture(p)}</div>`, true);
+});
+
 function orderCard(o) {
   const open = o.status !== 'cancelled';
   const btns = [
@@ -85,7 +111,9 @@ function orderCard(o) {
   return `<article class="panel ord"><div class="row sp"><b>${esc(o.no)}</b><span class="row">${tag(ST[o.status])}${tag(PAY[o.pay_status])}</span></div>
     <div class="sm mute">${when(o.created_at)} · ${CH[o.channel]} · ${METHOD[o.pay_method]}</div>
     ${o.customer_name || o.phone ? `<div><b>${esc(o.customer_name)}</b> ${o.phone ? `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ''}<div class="sm">${esc(o.address)}</div>${o.note ? `<div class="sm box">${esc(o.note)}</div>` : ''}</div>` : ''}
-    <div class="sm">${o.items.map(i => `<div>${esc(i.name)} · ${esc(i.color)} · ${esc(i.size)} × ${i.qty}</div>`).join('')}</div>
+    ${orderWhere(o)}
+    <div>${o.items.map(itemRow).join('')}</div>
+    ${+o.discount_lak ? `<div class="sm">ส่วนลด/บัตรกำนัล -${fmt(o.discount_lak)}</div>` : ''}${+o.shipping_lak && !o.express ? `<div class="sm">ค่าส่ง ${fmt(o.shipping_lak)}</div>` : ''}
     <div class="row sp"><span class="price num">${fmt(o.total_cur, o.currency)}</span>${o.currency !== 'LAK' ? `<span class="sm mute">${fmt(o.total_lak)}</span>` : ''}</div>
     ${o.courier || o.tracking ? `<div class="sm">ส่งโดย ${esc([o.courier, o.tracking].filter(Boolean).join(' · '))}</div>` : ''}
     ${o.channel === 'web' && o.pay_method === 'cod' ? `<div class="sm">รวมค่าบริการ COD ${fmt(o.cod_fee_lak || 0)}</div>` : ''}
@@ -124,7 +152,7 @@ document.addEventListener('click', e => {
   });
 });
 async function viewOrders() {
-  const list = A.orders = await api.orders(); A.filter ||= 'open';
+  const [list, prods] = await Promise.all([api.orders(), api.products()]); A.orders = list; A.prods = prods; A.filter ||= 'open';
   const F = {open: ['ต้องจัดการ', o => !['delivered', 'cancelled'].includes(o.status)], money: ['รอรับเงิน', o => o.status !== 'cancelled' && ['unpaid', 'collected'].includes(o.pay_status)], delivered: ['ส่งแล้ว', o => o.status === 'delivered'], cancelled: ['ยกเลิก', o => o.status === 'cancelled'], all: ['ทั้งหมด', () => true]};
   const shown = list.filter(F[A.filter][1]);
   page(`<div class="row sp"><h1>ออเดอร์</h1><button class="small" data-act="reload">โหลดใหม่</button></div><div class="chips">${Object.entries(F).map(([k, [n, f]]) => `<button class="${k === A.filter ? 'on' : ''}" data-f="${k}">${n} ${list.filter(f).length}</button>`).join('')}</div>
@@ -133,6 +161,7 @@ async function viewOrders() {
   bindOrders(list);
 }
 async function viewJobs() {
+  A.prods = await api.products();
   const list = A.orders = await api.orders(), todo = list.filter(o => o.status === 'shipping'), done = list.filter(o => o.status === 'delivered').slice(0, 20);
   page(`<div class="row sp"><h1>งานส่งของ ${todo.length} งาน</h1><button class="small" data-act="reload">โหลดใหม่</button></div><div class="ords">${todo.map(orderCard).join('') || '<p class="empty">ยังไม่มีงานส่ง</p>'}</div>${done.length ? `<h2>ส่งแล้วล่าสุด</h2><div class="ords">${done.map(orderCard).join('')}</div>` : ''}`);
   bindOrders(list);
@@ -190,7 +219,7 @@ async function viewStock() {
     const q = (A.sq || '').toLowerCase();
     $('#sl').innerHTML = prods.filter(p => (p.active || p.variants.some(v => v.stock)) && [p.code, p.name].join(' ').toLowerCase().includes(q) && (!A.onlyLow || low.some(x => x[1] === p))).map(p => {
       const vs = p.variants.filter(v => v.active), sizes = uniq(vs.map(v => v.size)).sort(sizeSort), colors = uniq(vs.map(v => v.color));
-      return `<section class="panel"><h2>${esc(p.code)} ${esc(p.name)}</h2><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
+      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p></div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
     }).join('') || '<p class="empty">ไม่พบรุ่นที่ตรง</p>';
     $$('[data-st]').forEach(b => b.onclick = () => stockDlg(...vmap.get(+b.dataset.st), costs));
   };
@@ -258,20 +287,42 @@ function productForm(p) {
   };
 }
 
+// สินค้าที่ลูกค้านิยม ใช้วางแผนการตลาดและสั่งของ (นับทุกออเดอร์ที่ไม่ยกเลิกในช่วงวันที่)
+async function popular() {
+  const [orders, prods] = await Promise.all([api.orders(), api.products()]);
+  const day = t => new Date(t).toLocaleDateString('en-CA', {timeZone: 'Asia/Vientiane'});
+  const by = new Map(prods.flatMap(p => p.variants.map(v => [v.id, p]))), rows = new Map(), sizes = new Map(), cats = new Map();
+  const add = (m, k, n) => m.set(k, (m.get(k) || 0) + n);
+  orders.filter(o => o.status !== 'cancelled' && day(o.created_at) >= A.from && day(o.created_at) <= A.to).forEach(o => o.items.forEach(i => {
+    const p = by.get(i.variant_id); if (!p) return;
+    add(rows, p, i.qty); add(sizes, i.size, i.qty); add(cats, p.category, i.qty);
+  }));
+  const rank = m => [...m].sort((a, b) => b[1] - a[1]);
+  const bars = (m, name) => { const l = rank(m).slice(0, 6), max = l[0]?.[1] || 1; return l.map(([k, n]) => `<div class="hb"><span class="sm">${esc(name(k))}</span><span><i style="width:${n / max * 100}%"></i></span><span class="num sm">${n} ชิ้น</span></div>`).join('') || '<p class="mute">ยังไม่มีข้อมูล</p>' };
+  const list = rank(rows).slice(0, 10).map(([p, n], k) => {
+    const left = p.variants.filter(v => v.active).reduce((a, v) => a + v.stock, 0);
+    return `<div class="pop"><b class="no">${k + 1}</b><span class="pic">${picture(p)}</span><div><b>${esc(p.name)}</b><div class="sm mute">${esc(p.code)} · สั่งแล้ว ${n} ชิ้น · เหลือ ${left}</div></div>${left <= +A.set.low_stock ? '<span class="tag r">ควรสั่งเพิ่ม</span>' : ''}</div>`;
+  }).join('');
+  return `<section class="panel"><h2>สินค้าขายดี</h2>${list || '<p class="mute">ยังไม่มีออเดอร์ในช่วงวันที่นี้</p>'}<p class="sm mute">นับจากออเดอร์ที่ไม่ยกเลิก รวมที่ยังไม่จ่าย</p></section>
+    <div class="g2"><section class="panel"><h2>ไซซ์ที่ลูกค้าสั่งมาก</h2>${bars(sizes, k => 'ไซซ์ ' + k)}</section><section class="panel"><h2>หมวดที่ลูกค้านิยม</h2>${bars(cats, k => L.th[k] || k)}</section></div>`;
+}
+
 async function viewReport() {
   A.from ||= today(-13); A.to ||= today();
   const r = await api.report(A.from, A.to), gross = r.sales - r.cogs, net = gross - r.expenses;
   const days = []; for (let d = new Date(A.from + 'T00:00:00Z'); days.length < 92 && d <= new Date(A.to + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) { const k = d.toISOString().slice(0, 10), x = r.by_day.find(y => y.d === k); days.push({d: k, v: +x?.v || 0, p: +x?.p || 0}) }
   const max = Math.max(1, ...days.map(d => d.v)), short = d => new Date(d + 'T00:00:00Z').toLocaleDateString('th-TH', {day: 'numeric', month: 'short', timeZone: 'UTC'});
   const bars = (list, name, val) => { const m = Math.max(1, ...list.map(val)); return list.map(x => `<div class="hb"><span class="sm">${esc(name(x))}</span><span><i style="width:${val(x) / m * 100}%"></i></span><span class="num sm">${fmt(val(x))}</span></div>`).join('') || '<p class="mute">ยังไม่มีข้อมูล</p>' };
+  const pop = await popular();
   page(`<h1>ยอดขายและกำไร</h1><div class="row">${[['วันนี้', today(), today()], ['7 วัน', today(-6), today()], ['14 วัน', today(-13), today()], ['เดือนนี้', today().slice(0, 8) + '01', today()]].map(([n, a, b]) => `<button class="small ${a === A.from && b === A.to ? 'on' : ''}" data-r="${a}|${b}">${n}</button>`).join('')}
     <input type="date" id="r-from" value="${A.from}" style="width:auto" aria-label="ตั้งแต่"><input type="date" id="r-to" value="${A.to}" style="width:auto" aria-label="ถึง"></div>
     <div class="figs num"><div>ยอดขาย<b>${fmt(r.sales)}</b><span class="sm mute">${r.orders} บิลที่รับเงินแล้ว</span></div><div>ต้นทุนสินค้า<b>${fmt(r.cogs)}</b><span class="sm mute">กำไรขั้นต้น ${fmt(gross)}</span></div><div>ค่าใช้จ่าย<b>${fmt(r.expenses)}</b></div><div class="net">กำไรสุทธิ<b>${fmt(net)}</b><span class="sm">ประมาณ ${money(net, A.set, 'THB')} / ${money(net, A.set, 'USD')}</span></div></div>
+    ${pop}
     <p class="sm">รอรับเงินอีก <b>${fmt(r.receivable)}</b> · มูลค่าสต็อกตามต้นทุน <b>${fmt(r.stock_value)}</b></p>
     <section class="panel"><h2>ยอดขายรายวัน (กีบ)</h2><p class="tip sm" id="tip">สูงสุด ${fmt(Math.max(0, ...days.map(d => d.v)))} · ชี้หรือแตะแท่งเพื่อดูยอดและกำไรขั้นต้น</p><div class="days">${days.map(d => `<span tabindex="0" data-tip="${short(d.d)}: ขาย ${fmt(d.v)} กำไรขั้นต้น ${fmt(d.p)}" aria-label="${short(d.d)} ${fmt(d.v)}"><i style="height:${d.v / max * 100}%"></i></span>`).join('')}</div><div class="row sp sm mute"><span>${short(days[0]?.d || A.from)}</span><span>${short(days.at(-1)?.d || A.to)}</span></div></section>
     <div class="g2"><section class="panel"><h2>ช่องทางขาย</h2>${bars(r.by_channel, x => CH[x.k] + ' (' + x.n + ')', x => +x.v)}</section><section class="panel"><h2>ค่าใช้จ่ายตามหมวด</h2>${bars(r.by_expense, x => x.k, x => +x.v)}</section>
     <section class="panel"><h2>เงินที่รับตามสกุล</h2>${r.by_currency.map(x => `<div class="row sp"><span>${{LAK: 'กีบ', THB: 'บาท', USD: 'ดอลลาร์'}[x.k]} (${x.n} บิล)</span><b class="num">${fmt(x.v, x.k)}</b></div>`).join('') || '<p class="mute">ยังไม่มีข้อมูล</p>'}</section></div>
-    <section class="panel"><h2>รุ่นขายดี</h2><div class="scroll"><table><tr><th>รุ่น</th><th class="num">ชิ้น</th><th class="num">ยอดขาย</th><th class="num">กำไร</th></tr>${r.top.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${fmt(x.sales)}</td><td class="num">${fmt(x.profit)}</td></tr>`).join('')}</table></div><p class="sm mute">ยอดขายรายรุ่นยังไม่หักส่วนลดท้ายบิล</p></section>`);
+    <section class="panel"><h2>ยอดขายและกำไรรายรุ่น</h2><div class="scroll"><table><tr><th>รุ่น</th><th class="num">ชิ้น</th><th class="num">ยอดขาย</th><th class="num">กำไร</th></tr>${r.top.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${fmt(x.sales)}</td><td class="num">${fmt(x.profit)}</td></tr>`).join('')}</table></div><p class="sm mute">ยอดขายรายรุ่นยังไม่หักส่วนลดท้ายบิล</p></section>`);
   $$('[data-r]').forEach(b => b.onclick = () => { [A.from, A.to] = b.dataset.r.split('|'); viewReport() });
   for (const k of ['from', 'to']) $('#r-' + k).onchange = e => { if (!e.target.value) return; A[k] = e.target.value; if (A.from > A.to) A.from = A.to = e.target.value; viewReport() };
   $$('[data-tip]').forEach(s => s.onpointerenter = s.onfocus = s.onclick = () => $('#tip').textContent = s.dataset.tip);
@@ -283,6 +334,34 @@ async function viewExpenses() {
     <section class="panel"><h2>90 วันล่าสุด</h2><div class="scroll"><table><tr><th>วันที่</th><th>รายการ</th><th class="num">จำนวน</th><th class="num">คิดเป็นกีบ</th><th></th></tr>${list.map(e => `<tr><td class="sm">${esc(e.spent_on)}</td><td>${esc(e.category)}<div class="sm mute">${esc(e.note)}</div></td><td class="num">${fmt(e.amount, e.currency)}</td><td class="num">${fmt(e.amount_lak)}</td><td><button class="small danger" data-del="${e.id}">ลบ</button></td></tr>`).join('')}</table></div></section>`);
   $('#ex').onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.addExpense({...f, amount: +f.amount})) };
   $$('[data-del]').forEach(b => b.onclick = () => confirmDlg('ลบค่าใช้จ่ายรายการนี้', () => api.delExpense(+b.dataset.del)));
+}
+
+async function viewCustomers() {
+  const list = await api.customers(), vip = c => c.orders >= 3;
+  const vline = v => `<div class="row sp sm"><span>${esc(v.code)} · ${fmt(v.amount_lak)}${v.note ? ' · ' + esc(v.note) : ''}<br><span class="mute">${v.used_no ? 'ใช้แล้ว ' + esc(v.used_no) : !v.active ? 'ยกเลิกแล้ว' : v.expires < today() ? 'หมดอายุ' : 'ใช้ได้ถึง ' + esc(v.expires)}</span></span>${is('owner') && v.active && !v.used_no ? `<button class="small danger" data-vx="${v.id}">ยกเลิก</button>` : ''}</div>`;
+  page(`<div class="row sp"><h1>ลูกค้า ${list.length} คน</h1><input id="cq" type="search" style="max-width:280px" placeholder="ค้นหาชื่อหรือเบอร์" aria-label="ค้นหา" value="${esc(A.cq || '')}"></div>
+    <p class="sm">ลูกค้าประจำ (สั่ง 3 ครั้งขึ้นไป) <b>${list.filter(vip).length}</b> คน · เรียงตามยอดซื้อที่จ่ายแล้ว</p>
+    ${is('owner') ? '<div><button class="small" id="csv">ดาวน์โหลดรายชื่อ (Excel)</button></div>' : ''}<div class="ords" id="cl2"></div>`);
+  const draw = () => {
+    const q = (A.cq || '').toLowerCase();
+    $('#cl2').innerHTML = list.filter(c => `${c.name} ${c.phone}`.toLowerCase().includes(q)).slice(0, 200).map(c => `<article class="panel stackv"><div class="row sp"><b>${esc(c.name || '(ไม่มีชื่อ)')}</b>${vip(c) ? '<span class="tag g">ลูกค้าประจำ</span>' : ''}</div>
+      <div><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>${c.address ? `<div class="sm mute">${esc(c.address)}</div>` : ''}</div>
+      <div class="sm">สั่ง <b>${c.orders}</b> ครั้ง · ${c.pieces} ชิ้น · ซื้อรวม <b>${fmt(c.spent)}</b>${c.last_at ? `<div class="mute">ล่าสุด ${when(c.last_at)}</div>` : ''}</div>
+      ${c.vouchers.map(vline).join('')}
+      ${c.id ? (is('owner') ? `<div><button class="small main" data-gift="${c.id}">ให้บัตรกำนัล</button></div>` : '') : '<div class="sm mute">ยังไม่มีบัญชีในเว็บ ให้บัตรกำนัลไม่ได้</div>'}</article>`).join('') || '<p class="empty">ยังไม่มีข้อมูลลูกค้า</p>';
+    $$('[data-gift]').forEach(b => b.onclick = () => giftDlg(list.find(c => c.id === +b.dataset.gift)));
+    $$('[data-vx]').forEach(b => b.onclick = () => confirmDlg('ยกเลิกบัตรกำนัลใบนี้', () => api.cancelVoucher(+b.dataset.vx)));
+  };
+  $('#cq').oninput = e => { A.cq = e.target.value; draw() }; draw();
+  if ($('#csv')) $('#csv').onclick = () => {
+    const cell = x => `"${String(x ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+    const rows = [['ชื่อ', 'เบอร์โทร', 'ที่อยู่', 'จำนวนครั้ง', 'จำนวนชิ้น', 'ยอดซื้อ(กีบ)', 'สั่งล่าสุด'], ...list.map(c => [c.name, c.phone, c.address, c.orders, c.pieces, c.spent, c.last_at?.slice(0, 10)])];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n')], {type: 'text/csv'})); a.download = 'customers.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+}
+function giftDlg(c) {
+  const d = dialog(`${head('บัตรกำนัลให้ ' + c.name)}<form class="stackv" id="gf"><label class="f">มูลค่า (กีบ)<input type="number" name="amount" id="g-a" min="1000" step="1000" required></label><label class="f">ใช้ได้กี่วัน<input type="number" name="days" id="g-d" min="1" max="730" value="30" required></label><label class="f">ข้อความ<input name="note" id="g-n" value="ขอบคุณลูกค้าประจำ"></label><p class="err"></p><button class="main">ให้บัตร</button></form>`, true);
+  $('#gf', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.giveVoucher(c.id, +f.amount, +f.days, f.note)) };
 }
 
 async function viewTeam() {
@@ -307,4 +386,4 @@ async function viewSettings() {
   }
   $('#st').onsubmit = e => { e.preventDefault(); const f = formData(e.target); for (const k of ['thb_lak', 'usd_lak', 'shipping_lak', 'free_ship_lak', 'low_stock']) if (k in f) f[k] = +f[k]; act(e.submitter, () => api.saveSettings(f)) };
 }
-const VIEWS = {orders: viewOrders, jobs: viewJobs, pos: viewPos, stock: viewStock, products: viewProducts, report: viewReport, expenses: viewExpenses, team: viewTeam, settings: viewSettings};
+const VIEWS = {orders: viewOrders, jobs: viewJobs, pos: viewPos, stock: viewStock, products: viewProducts, report: viewReport, expenses: viewExpenses, team: viewTeam, customers: viewCustomers, settings: viewSettings};

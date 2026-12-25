@@ -9,13 +9,14 @@ function demoApi() {
     const [v, p] = V(vid); if (v.stock + qty < 0) fail(`out_of_stock:${p.name} ${v.color} ${v.size}`);
     v.stock += qty; S.moves.unshift({id: id(), variant_id: vid, kind, qty, balance: v.stock, note: note || '', by_name: by ?? NAMES[role()], created_at: at || now()});
   };
+  const log = (o, by, at) => (o.history ||= []).push({s: o.status, p: o.pay_status, by: by || NAMES[role()], at: at || now(), ...(o.driver_id ? {driver: NAMES.driver} : {})});
   function make(p, channel, status, disc, ship, by) {
     if (!p.items?.length) fail('empty_cart');
     const items = p.items.map(i => { const [v, pr] = V(i.variant_id); if (!v || !v.active || !pr.active || !(pr.price_lak > 0) || !(i.qty > 0)) fail('item_unavailable'); if (v.stock < i.qty) fail(`out_of_stock:${pr.name} ${v.color} ${v.size}`); return {id: id(), variant_id: v.id, name: pr.name, color: v.color, size: v.size, qty: i.qty, price_lak: pr.price_lak, cost: S.costs[v.id] || 0} });
     const sub = items.reduce((a, i) => a + i.qty * i.price_lak, 0); if (disc < 0 || disc > sub || ship < 0) fail('bad_input');
     const no = 'LB' + ++S.no, total = sub - disc + ship, s = S.settings;
     const o = {id: id(), no, channel, status, pay_method: p.pay_method, pay_status: 'unpaid', currency: p.currency, rate: rateOf(s, p.currency), subtotal_lak: sub, discount_lak: disc, shipping_lak: ship, total_lak: total, total_cur: conv(total, s, p.currency), customer_name: p.name || '', phone: cleanPhone(p.phone), address: p.address || '', note: p.note || '', courier: '', tracking: '', driver_id: null, created_at: now(), paid_at: null, delivered_at: null, items};
-    items.forEach(i => move(i.variant_id, 'sale', -i.qty, no, by)); S.orders.unshift(o); return o;
+    items.forEach(i => move(i.variant_id, 'sale', -i.qty, no, by)); log(o, by || (channel === 'web' ? 'ลูกค้า' : null)); S.orders.unshift(o); return o;
   }
   const contact = p => (p.name || '').trim().length >= 2 && cleanPhone(p.phone).length >= 8 && (p.address || '').trim().length >= 5;
   const clone = x => JSON.parse(JSON.stringify(x));
@@ -47,6 +48,20 @@ function demoApi() {
   const A = {
     demo: true, setRole(r) { S.role = r; save() }, reset() { seed() },
     settings: () => clone(S.settings), products: () => clone(S.products), bestSellers: () => { const n = {}; S.orders.filter(o => !['new', 'cancelled'].includes(o.status)).forEach(o => o.items.forEach(i => { const p = V(i.variant_id)[1]?.id; if (p) n[p] = (n[p] || 0) + i.qty })); return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 8).map(Number) }, costs: () => clone(S.costs),
+    customers() {
+      need('owner', 'sales'); const m = new Map((S.customers || []).map(c => [c.phone, {id: c.id, name: c.name, phone: c.phone, address: c.address}]));
+      S.orders.filter(o => o.status !== 'cancelled' && o.phone.length >= 8).forEach(o => { const c = m.get(o.phone) || {id: null, name: o.customer_name, phone: o.phone, address: o.address}; m.set(o.phone, c);
+        c.orders = (c.orders || 0) + 1; c.pieces = (c.pieces || 0) + o.items.reduce((a, i) => a + i.qty, 0); c.spent = (c.spent || 0) + (o.pay_status === 'paid' ? o.total_lak : 0); c.last_at = c.last_at > o.created_at ? c.last_at : o.created_at });
+      return clone([...m.values()].map(c => ({orders: 0, pieces: 0, spent: 0, ...c, vouchers: (S.vouchers || []).filter(v => v.customer_id === c.id)})).sort((a, b) => b.spent - a.spent || b.orders - a.orders));
+    },
+    giveVoucher(cid, amount, days, note) { need('owner'); if (!(amount > 0) || !(days >= 1)) fail('bad_input'); const n = id(); (S.vouchers ||= []).unshift({id: n, code: 'GIFT-' + String(n).padStart(6, '0'), customer_id: cid, amount_lak: amount, note, expires: today(days), active: true, used_no: null}) },
+    cancelVoucher(vid) { need('owner'); const v = S.vouchers.find(v => v.id === vid); if (v && !v.used_no) v.active = false },
+    myVouchers(t) { const c = who(t); return clone(c ? (S.vouchers || []).filter(v => v.customer_id === c.id && v.active && !v.used_no && v.expires >= today()) : []) },
+    async placeOrderVoucher(p, vid) {
+      const c = who(p.token), v = c && (S.vouchers || []).find(x => x.id === vid && x.customer_id === c.id && x.active && !x.used_no && x.expires >= today()); if (!v) fail('bad_voucher');
+      const made = await A.placeOrder(p), o = S.orders.find(o => o.no === made.no), d = Math.min(v.amount_lak, o.subtotal_lak);
+      o.discount_lak += d; o.total_lak -= d; o.total_cur = conv(o.total_lak, S.settings, o.currency); S.vouchers.find(x => x.id === vid).used_no = o.no; return clone(o);
+    },
     placeOrder(p) {
       if (!contact(p) || !['transfer', 'cod'].includes(p.pay_method)) fail('bad_input'); if (p.items.reduce((a, i) => a + i.qty, 0) > 20) fail('too_many');
       if (S.orders.filter(o => o.phone === cleanPhone(p.phone) && o.status === 'new' && o.channel === 'web').length >= 5) fail('too_many');
@@ -94,10 +109,12 @@ function demoApi() {
       if (st === 'shipping') Object.assign(o, {courier: p.courier || '', tracking: p.tracking || '', driver_id: p.driver_id || null});
       if (st === 'delivered') { o.delivered_at = now(); if (o.pay_method === 'cod' && o.pay_status === 'unpaid') o.pay_status = 'collected' }
       if (st === 'cancelled') { o.items.forEach(i => move(i.variant_id, 'cancel', i.qty, o.no)); if (['paid', 'collected'].includes(o.pay_status)) o.pay_status = 'refunded' }
+      if (st === 'cancelled') (S.vouchers || []).forEach(v => { if (v.used_no === o.no) v.used_no = null });
+      log(o);
     },
     confirmPay(oid) {
       need('owner', 'sales', 'accountant'); const o = S.orders.find(o => o.id === oid);
-      if (o.status === 'cancelled' || !(o.pay_status === 'unpaid' || o.pay_status === 'collected' && role() !== 'sales')) fail('bad_status'); o.pay_status = 'paid'; o.paid_at = now();
+      if (o.status === 'cancelled' || !(o.pay_status === 'unpaid' || o.pay_status === 'collected' && role() !== 'sales')) fail('bad_status'); o.pay_status = 'paid'; o.paid_at = now(); log(o);
     },
     saveProduct(p) {
       need('owner', 'sales'); const code = p.code.trim().toUpperCase(); if (!code || !p.name.trim() || !(p.price_lak >= 0)) fail('bad_input');

@@ -31,6 +31,7 @@ async function busy(btn, fn, msg = errText) {
   try { return await fn() } catch (e) { console.error(e); const m = msg(e), p = $('#dlg[open] .err'); if (p) p.textContent = m; toast(m, true) } finally { if (btn) btn.disabled = false }
 }
 const ERR = {
+  bad_voucher: 'บัตรกำนัลนี้ใช้ไม่ได้แล้ว',
   out_of_stock: 'สินค้าไม่พอ: ', item_unavailable: 'มีสินค้าที่เลิกขายแล้วในรายการ', empty_cart: 'ยังไม่มีสินค้าในรายการ', bad_input: 'กรอกข้อมูลไม่ครบหรือไม่ถูกต้อง',
   too_many: 'มีรายการมากเกินไป กรุณาติดต่อร้าน', forbidden: 'ตำแหน่งของคุณทำรายการนี้ไม่ได้', bad_status: 'ออเดอร์นี้เปลี่ยนสถานะไปแล้ว หรือคุณไม่มีสิทธิ์',
   variant_has_stock: 'เอาสี/ไซซ์ที่ยังมีของในสต็อกออกไม่ได้', own_role: 'เปลี่ยนตำแหน่งของตัวเองไม่ได้', not_found: 'ไม่พบข้อมูล',

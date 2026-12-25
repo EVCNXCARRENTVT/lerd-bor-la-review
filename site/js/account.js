@@ -45,12 +45,14 @@ const couriers = () => SET.couriers || ['HAL Express', 'ANS Express', 'Mixay Exp
 const zoneOf = ship => ship?.[0] === 'e' ? +ship.slice(1) : 0;
 const shipOptions = () => [...couriers().map((n, i) => ['c' + i, n, +SET.shipping_lak ? show(SET.shipping_lak) : t('free')]), ...expressFees().map((fee, i) => ['e' + (i + 1), `${tm('express')} · ${tm('zone' + (i + 1))}`, show(fee)])];
 const codFee = sub => Math.round(sub * +(SET.cod_pct ?? 3) / 100);
+let myVouchers = [], useVoucher = 0;
+const voucherOff = sub => Math.min(+myVouchers.find(v => v.id === useVoucher)?.amount_lak || 0, sub);
 function totals(method, zone = 0) {
   const rows = cart.map(i => ({...i, x: find(i.variant_id)})).filter(r => r.x);
   const sub = rows.reduce((a, r) => a + r.qty * r.x[1].price_lak, 0), cod = method === 'cod';
-  const ship = zone ? +expressFees()[zone - 1] : +SET.free_ship_lak && sub >= +SET.free_ship_lak ? 0 : +SET.shipping_lak, all = sub + (cod ? codFee(sub) : 0) + (method ? ship : 0);
+  const ship = zone ? +expressFees()[zone - 1] : +SET.free_ship_lak && sub >= +SET.free_ship_lak ? 0 : +SET.shipping_lak, off = method ? voucherOff(sub) : 0, all = sub + (cod ? codFee(sub) : 0) + (method ? ship : 0) - off;
   const row = (a, b) => `<span>${a}</span><span>${b}</span>`;
-  return {rows, all, html: `<div class="sum num">${method ? row(t('sub'), show(sub)) : ''}${!method ? '' : (cod ? row(tm('codFee'), show(codFee(sub))) : '') + row(zone ? tm('express') : t('ship'), ship ? show(ship) : t('free'))}<span class="t">${method ? t('total') : t('sub')}</span><span class="t">${show(all)}</span></div>${method ? '' : `<p class="sm mute">${tm('feeLater')}</p>`}`};
+  return {rows, all, html: `<div class="sum num">${method ? row(t('sub'), show(sub)) : ''}${off ? row(tm('voucher'), '-' + show(off)) : ''}${!method ? '' : (cod ? row(tm('codFee'), show(codFee(sub))) : '') + row(zone ? tm('express') : t('ship'), ship ? show(ship) : t('free'))}<span class="t">${method ? t('total') : t('sub')}</span><span class="t">${show(all)}</span></div>${method ? '' : `<p class="sm mute">${tm('feeLater')}</p>`}`};
 }
 const lines = (rows, edit) => `<div>${rows.map(({x: [v, p], qty}) => `<div class="li"><span class="pic">${picture(p, v.hex)}</span><div><b>${esc(pname(p))}</b><div class="sm mute">${v.color === 'ตามรูป' ? '' : esc(v.color) + ' · '}${t('size')} ${esc(v.size)} · ${show(p.price_lak)}</div></div>${edit ? `<div class="qty"><button data-q="-1" data-v="${v.id}" aria-label="ลด">−</button><b>${qty}</b><button data-q="1" data-v="${v.id}" aria-label="เพิ่ม"${qty >= v.stock ? ' disabled' : ''}>+</button></div>` : `<b>× ${qty}</b>`}</div>`).join('')}</div>`;
 function cartDlg() {
@@ -64,6 +66,8 @@ async function checkoutDlg() {
   const {rows, html} = totals(); if (!rows.length) return cartDlg();
   const me = tok() ? await api.account(tok()).catch(() => null) : null;
   const who = {name: draft.name || me?.name, phone: draft.phone || me?.phone, address: draft.address || me?.address};
+  myVouchers = me ? await api.myVouchers(tok()).catch(() => []) : [];
+  if (!myVouchers.some(v => v.id === useVoucher)) useVoucher = myVouchers[0]?.id || 0;
   const d = dialog(`${head(tm('shipTo'))}<button class="small" id="bk">‹ ${tm('back')}</button>${lines(rows)}
     <form class="stackv" id="co">
       <label class="f">${t('name')}<input name="name" id="co-name" required minlength="2" autocomplete="name" value="${esc(who.name)}"></label>
@@ -88,16 +92,20 @@ function payDlg(info, method = 'cod') {
   const qr = imgUrl(SET.qr_url), tr = method === 'transfer';
   const d = dialog(`${head(tm('payTitle'))}<button class="small" id="bk">‹ ${tm('shipTo')}</button>
     <p class="box">${esc(info.name)} · ${esc(info.phone)}<br>${esc(info.address)}<br><b>${esc(chosen?.[1])}</b></p>
+    ${myVouchers.length ? `<label class="f">${tm('voucher')}<select id="vc"><option value="0">${tm('noVoucher')}</option>${myVouchers.map(v => `<option value="${v.id}"${v.id === useVoucher ? ' selected' : ''}>${esc(v.code)} · ${show(v.amount_lak)}</option>`).join('')}</select></label>` : ''}
     ${html}<div class="stackv">${[['cod', tm('codT'), `${tm('codD')} · ${tm('codFee')} ${+(SET.cod_pct ?? 3)}%`], ['transfer', tm('trT'), tm('trD')]].map(([k, n, s]) => `<label class="pm${k === method ? ' on' : ''}"><input type="radio" name="pm" value="${k}"${k === method ? ' checked' : ''}><span><b>${n}</b><br><small>${s}</small></span></label>`).join('')}</div>
     <form class="stackv" id="pay">${tr ? `${qr ? `<p><b>${tm('scan')}</b> ${show(all)}</p><img class="qr" src="${qr}" alt="QR">` : `<p class="box">${tm('noQr')}</p>`}${SET.bank_info ? `<div class="box">${esc(SET.bank_info)}</div>` : ''}
       <label class="f">${tm('slip')}<input type="file" id="slip" accept="image/*"${qr ? ' required' : ''}></label>` : ''}<p class="err" role="alert"></p><button class="main">${tm('confirm')} · ${show(all)}</button></form>`, true);
   $('#bk', d).onclick = () => checkoutDlg();
   $$('[name=pm]', d).forEach(r => r.onchange = () => payDlg(info, r.value));
+  if ($('#vc', d)) $('#vc', d).onchange = e => { useVoucher = +e.target.value; payDlg(info, method) };
   $('#pay', d).onsubmit = e => {
     e.preventDefault(); const file = $('#slip', d)?.files[0];
     busy(e.submitter, async () => {
       const slip = file ? await api.uploadSlip(await shrink(file), await slipName(file)) : '';
-      const o = await api.placeOrder({...info, pay_method: method, express: zone || '', courier: zone ? '' : couriers()[+String(info.ship).slice(1)], slip, currency: cur, token: tok(), items: rows.map(r => ({variant_id: r.variant_id, qty: r.qty}))});
+      const req = {...info, pay_method: method, express: zone || '', courier: zone ? '' : couriers()[+String(info.ship).slice(1)], slip, currency: cur, token: tok(), items: rows.map(r => ({variant_id: r.variant_id, qty: r.qty}))};
+      const o = useVoucher ? await api.placeOrderVoucher(req, useVoucher) : await api.placeOrder(req);
+      useVoucher = 0;
       cart = []; saveCart(); await loadShop(); renderShop();
       doneDlg(o, !!slip);
     }, shopErr);
@@ -134,6 +142,7 @@ async function accountDlg(signup = false) {
   const me = await getMe();
   if (!me) { mem.set('lbl-token', ''); return loginDlg(signup) }
   const count = k => me.orders.filter(k === 'done' ? toRate : BUY[k][2]).length, items = cart.reduce((a, i) => a + i.qty, 0);
+  const gifts = await api.myVouchers(tok()).catch(() => []);
   const d = dialog(`<div class="mehead"><span class="ava">${svg(ICON.user)}</span><div class="who"><b>${esc(me.name)}</b><span>${esc(me.phone)}</span></div>
       <button data-go="set" aria-label="${tm('shipTo')}">${svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-2-6h4l1 3 3-1 2 3-2 3v4l2 3-2 3-3-1-1 3h-4l-1-3-3 1-2-3 2-3v-4L3 8l2-3 3 1z')}</button>
       <button data-go="cart" aria-label="${t('cart')}">${svg(ICON.bag)}${items ? `<i>${items}</i>` : ''}</button>
@@ -141,6 +150,7 @@ async function accountDlg(signup = false) {
       <button data-close aria-label="ปิด">×</button></div>
     <section class="buys"><div class="row sp"><h3>${tm('myBuys')}</h3><button class="link" data-view="all">${tm('history')} ›</button></div>
       <div class="bgrid">${Object.entries(BUY).map(([k, [label, path]]) => `<button data-view="${k}">${svg(path)}<span>${tm(k === 'done' ? 'p_rate' : label)}</span>${count(k) ? `<i>${count(k)}</i>` : ''}</button>`).join('')}</div></section>
+    ${gifts.length ? `<section class="buys gifts"><h3>${tm('myGifts')}</h3>${gifts.map(v => `<div class="gift"><b>${show(v.amount_lak)}</b><span>${esc(v.code)}<br><small>${tm('until')} ${esc(v.expires)}${v.note ? ' · ' + esc(v.note) : ''}</small></span></div>`).join('')}<p class="sm mute">${tm('giftHow')}</p></section>` : ''}
     <form class="stackv" id="pr" hidden><h3>${tm('shipTo')}</h3><label class="f">${t('name')}<input name="name" id="pr-name" required minlength="2" value="${esc(me.name)}"></label><label class="f">${t('addr')}<textarea name="address" id="pr-address">${esc(me.address)}</textarea></label><p class="err" role="alert"></p><button>${tm('save')}</button></form>
     <button data-go="set">${tm('shipTo')} ›</button><button id="lo">${tm('logout')}</button>`, true);
   d.classList.add('acct');

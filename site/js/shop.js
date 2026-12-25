@@ -145,7 +145,7 @@ document.addEventListener('change', e => {
 const intl = n => cleanPhone(n).replace('+', '').replace(/^0(?=[23]0)/, '856');
 function contactDlg() {
   const s = SET, fb = /^https:\/\//.test(s.facebook) ? s.facebook : '';
-  const id = (fb.match(/profile\.php\?id=(\d+)/) || fb.match(/facebook\.com\/([\w.]+)\/?$/) || [])[1];
+  const id = (fb.match(/profile\.php\?id=(\d+)/) || fb.match(/facebook\.com\/([\w.]+)\/?$/) || [])[1] || (fb.includes('/share/') ? window.LBL?.pageId : '');
   const link = (cls, href, label, sub) => `<a class="ct ${cls}" href="${esc(href)}"${href.startsWith('tel:') ? '' : ' target="_blank" rel="noopener"'}><b>${label}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</a>`;
   const rows = [
     s.whatsapp ? link('wa', 'https://wa.me/' + intl(s.whatsapp), 'WhatsApp', s.whatsapp) : '',

@@ -39,8 +39,14 @@ function renderLogin() {
       <label class="f">อีเมล<input name="email" id="lg-email" type="email" required autocomplete="email"></label>
       <label class="f">รหัสผ่าน${signup ? ' (อย่างน้อย 8 ตัว)' : ''}<input name="password" id="lg-pass" type="password" required minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}"></label>
       <p class="err" role="alert"></p><button class="main">${signup ? 'สมัคร' : 'เข้าสู่ระบบ'}</button>
+      ${!signup && api.resetPassword ? '<button type="button" class="link" id="fg">ลืมรหัสผ่าน</button>' : ''}
       <button type="button" class="link" id="sw">${signup ? 'มีบัญชีแล้ว เข้าสู่ระบบ' : 'พนักงานใหม่ สมัครบัญชี'}</button></form><button class="link" data-act="home">กลับหน้าร้าน</button></div>`;
     $('#sw').onclick = () => { signup = !signup; draw() };
+    if ($('#fg')) $('#fg').onclick = e => {
+      const email = $('#lg-email').value.trim();
+      if (!email || !$('#lg-email').checkValidity()) { $('#lg .err').textContent = 'พิมพ์อีเมลของคุณในช่องด้านบนก่อน แล้วกด "ลืมรหัสผ่าน" อีกครั้ง'; return $('#lg-email').focus() }
+      busy(e.target, async () => { await api.resetPassword(email); $('#lg .err').textContent = 'ส่งอีเมลแล้ว เปิดอีเมลแล้วกดลิงก์เพื่อตั้งรหัสใหม่ (ดูในกล่องจดหมายขยะด้วย)' });
+    };
     $('#lg').onsubmit = e => {
       e.preventDefault(); const f = formData(e.target);
       busy(e.submitter, async () => {
@@ -54,6 +60,15 @@ function renderLogin() {
     };
   };
   draw();
+}
+
+// เปิดจากลิงก์ในอีเมลกู้รหัส
+function renderNewPassword() {
+  document.body.className = 'staff';
+  $('#app').innerHTML = `<div class="login stackv"><img src="img/logo.png?v=9" alt="LERD BOR LA Review"><form class="panel stackv" id="np"><h1>ตั้งรหัสผ่านใหม่</h1>
+    <label class="f">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)<input name="password" id="np-pass" type="password" required minlength="8" autocomplete="new-password"></label>
+    <p class="err" role="alert"></p><button class="main">บันทึกรหัสใหม่</button></form></div>`;
+  $('#np').onsubmit = e => { e.preventDefault(); const {password} = formData(e.target); busy(e.submitter, async () => { await api.newPassword(password); toast('เปลี่ยนรหัสแล้ว'); history.replaceState(null, '', location.pathname + '#admin'); await renderAdmin() }) };
 }
 
 function orderCard(o) {

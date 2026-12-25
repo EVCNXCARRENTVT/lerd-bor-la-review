@@ -3,7 +3,9 @@ const api = (LBL.demo || location.search.includes('demo')) ? demoApi() : liveApi
 async function route() {
   try {
     if ($('#dlg').open) closeDlg();
-    if (location.hash.startsWith('#admin')) await renderAdmin(); else { await loadShop(); renderShop() }
+    if (api.recovery) renderNewPassword();
+    else if (api.linkError) { api.linkError = ''; history.replaceState(null, '', location.pathname + '#admin'); await renderAdmin(); toast('ลิงก์หมดอายุหรือใช้ไปแล้ว กด "ลืมรหัสผ่าน" อีกครั้ง', true) }
+    else if (location.hash.startsWith('#admin')) await renderAdmin(); else { await loadShop(); renderShop() }
     scrollTo(0, 0);
   } catch (e) {
     console.error(e);

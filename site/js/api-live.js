@@ -1,5 +1,7 @@
 // ต่อกับฐานข้อมูลจริง (Supabase)
 function liveApi(cfg) {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const recovery = hash.get('type') === 'recovery', linkError = hash.get('error_code') || '';
   const sb = supabase.createClient(cfg.url, cfg.key);
   const un = ({data, error}) => { if (error) throw error; return data };
   const rpc = async (n, a) => un(await sb.rpc(n, a));
@@ -26,6 +28,9 @@ function liveApi(cfg) {
     signIn: async (email, password) => un(await sb.auth.signInWithPassword({email, password})),
     signUp: async (email, password, name) => un(await sb.auth.signUp({email, password, options: {data: {name}, emailRedirectTo: location.href.split('#')[0] + '#admin'}})),
     signOut: () => sb.auth.signOut(),
+    recovery, linkError,
+    resetPassword: async email => un(await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + location.pathname})),
+    newPassword: async password => { un(await sb.auth.updateUser({password})); api.recovery = false },
     orders: async () => un(await sb.from('orders').select('*, items:order_items(*)').order('id', {ascending: false}).limit(500)),
     createSale: p => rpc('create_sale', {p}), setStatus: (id, st, p = {}) => rpc('set_order_status', {p_id: id, p_status: st, p}), confirmPay: id => rpc('confirm_payment', {p_id: id}),
     saveProduct: p => rpc('save_product', {p}),

@@ -107,7 +107,7 @@ function doneDlg(o, slipped) {
   const d = dialog(`${head(t('done'))}<p>${t('yourNo')}</p><p style="font-size:40px;font-weight:700;color:var(--pink)">${esc(o.no)}</p><p class="price">${t('total')} ${fmt(o.total_cur, o.currency)}</p>
     <p>${slipped ? tm('slipOk') : t('call')}</p><p class="mute sm">${t('keep')}</p><button id="cp">${t('copy')}</button><button class="main" id="seeMe">${tok() ? tm('see') : tm('register')}</button>`, true);
   $('#cp', d).onclick = () => navigator.clipboard?.writeText(o.no).then(() => toast(t('copied')), () => {});
-  $('#seeMe', d).onclick = () => accountDlg(!tok());
+  $('#seeMe', d).onclick = () => tok() ? buysDlg() : accountDlg(true);
 }
 
 const statusBar = o => {
@@ -118,17 +118,71 @@ const statusBar = o => {
 const itemText = i => `${esc(i.name)} · ${i.color === 'ตามรูป' ? '' : esc(i.color) + ' · '}${t('size')} ${esc(i.size)} × ${i.qty}`;
 const parcel = o => o.courier || o.tracking ? `<p class="box">${esc([o.courier, o.tracking].filter(Boolean).join(' · '))}</p>` : '';
 
+// หมวดใน "การซื้อของฉัน"
+const BUY = {
+  pay: ['p_pay', 'M3 7h16v13H3V7Zm0 0l12-3v3m6 4h-6v5h6z', o => o.status !== 'cancelled' && o.pay_method === 'transfer' && o.pay_status === 'unpaid'],
+  send: ['p_send', 'M4 8l8-4 8 4v11H4V8Zm0 0h16M10 8v6l2-2 2 2V8', o => ['new', 'confirmed', 'packed'].includes(o.status) && !BUY.pay[2](o)],
+  get: ['p_get', 'M2 6h12v11H2V6Zm12 4h5l3 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', o => o.status === 'shipping'],
+  done: ['p_ok', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 5l1.5 3.2 3.5.4-2.6 2.3.7 3.5-3.1-1.8-3.1 1.8.7-3.5L7 10.6l3.5-.4z', o => o.status === 'delivered']
+};
+const toRate = o => o.status === 'delivered' && (o.items || []).some(i => !i.reviewed);
+const svg = path => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+const getMe = async () => tok() ? await api.account(tok()).catch(() => null) : null;
+
+// หน้า "บัญชีของฉัน"
 async function accountDlg(signup = false) {
-  const me = tok() ? await api.account(tok()).catch(() => null) : null;
+  const me = await getMe();
   if (!me) { mem.set('lbl-token', ''); return loginDlg(signup) }
-  const d = dialog(`${head(tm('account'))}<p class="mute">${esc(me.phone)}</p>
-    <h3>${tm('myOrders')}</h3>${me.orders.map((o, n) => `<article class="myo stackv"><div class="row sp"><b>${esc(o.no)}</b><span class="mute sm">${when(o.created_at)}</span></div>${statusBar(o)}
-      ${(o.items || []).map((i, k) => `<div class="row sp"><span>${itemText(i)}</span>${o.status === 'delivered' && !i.reviewed ? `<button class="small" data-rv="${n}|${k}">${tm('write')}</button>` : ''}</div>`).join('')}<p class="price">${fmt(o.total_cur, o.currency)}</p>${parcel(o)}</article>`).join('') || `<p class="empty">${tm('noOrders')}</p>`}
-    <form class="stackv" id="pr"><h3>${tm('shipTo')}</h3><label class="f">${t('name')}<input name="name" id="pr-name" required minlength="2" value="${esc(me.name)}"></label><label class="f">${t('addr')}<textarea name="address" id="pr-address">${esc(me.address)}</textarea></label><p class="err" role="alert"></p><button>${tm('save')}</button></form>
-    <button id="lo">${tm('logout')}</button>`, true);
+  const count = k => me.orders.filter(k === 'done' ? toRate : BUY[k][2]).length, items = cart.reduce((a, i) => a + i.qty, 0);
+  const d = dialog(`<div class="mehead"><span class="ava">${svg(ICON.user)}</span><div class="who"><b>${esc(me.name)}</b><span>${esc(me.phone)}</span></div>
+      <button data-go="set" aria-label="${tm('shipTo')}">${svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-2-6h4l1 3 3-1 2 3-2 3v4l2 3-2 3-3-1-1 3h-4l-1-3-3 1-2-3 2-3v-4L3 8l2-3 3 1z')}</button>
+      <button data-go="cart" aria-label="${t('cart')}">${svg(ICON.bag)}${items ? `<i>${items}</i>` : ''}</button>
+      <button data-go="chat" aria-label="${t('contact')}">${svg(ICON.chat)}</button>
+      <button data-close aria-label="ปิด">×</button></div>
+    <section class="buys"><div class="row sp"><h3>${tm('myBuys')}</h3><button class="link" data-view="all">${tm('history')} ›</button></div>
+      <div class="bgrid">${Object.entries(BUY).map(([k, [label, path]]) => `<button data-view="${k}">${svg(path)}<span>${tm(k === 'done' ? 'p_rate' : label)}</span>${count(k) ? `<i>${count(k)}</i>` : ''}</button>`).join('')}</div></section>
+    <form class="stackv" id="pr" hidden><h3>${tm('shipTo')}</h3><label class="f">${t('name')}<input name="name" id="pr-name" required minlength="2" value="${esc(me.name)}"></label><label class="f">${t('addr')}<textarea name="address" id="pr-address">${esc(me.address)}</textarea></label><p class="err" role="alert"></p><button>${tm('save')}</button></form>
+    <button data-go="set">${tm('shipTo')} ›</button><button id="lo">${tm('logout')}</button>`, true);
+  d.classList.add('acct');
+  $$('[data-view]', d).forEach(b => b.onclick = () => buysDlg(b.dataset.view));
+  $$('[data-go]', d).forEach(b => b.onclick = () => {
+    const go = b.dataset.go;
+    if (go === 'cart') cartDlg(); else if (go === 'chat') contactDlg();
+    else { const f = $('#pr', d); f.hidden = !f.hidden; if (!f.hidden) f.scrollIntoView({behavior: 'smooth'}) }
+  });
   $('#pr', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); busy(e.submitter, async () => { await api.saveAccount(tok(), f.name, f.address); draft = {...draft, name: f.name, address: f.address}; mem.set('lbl-who', draft); toast(tm('saved')); const b = $('#pr button', d); b.textContent = tm('saved') + ' ✓'; setTimeout(() => b.textContent = tm('save'), 3000) }, shopErr) };
   $('#lo', d).onclick = async () => { await api.logout(tok()).catch(() => {}); mem.set('lbl-token', ''); draft = {}; mem.set('lbl-who', draft); closeDlg() };
-  $$('[data-rv]', d).forEach(b => b.onclick = () => { const [n, k] = b.dataset.rv.split('|'); reviewDlg(me, me.orders[n], me.orders[n].items[k]) });
+}
+
+// หน้า "การซื้อของฉัน" แยกแท็บตามสถานะ
+async function buysDlg(view = 'all') {
+  const me = await getMe();
+  if (!me) return accountDlg();
+  const tabs = [['all', 'p_all'], ...Object.entries(BUY).map(([k, [label]]) => [k, label]), ['cancel', 'p_cancel']];
+  const match = {all: () => true, cancel: o => o.status === 'cancelled', ...Object.fromEntries(Object.entries(BUY).map(([k, v]) => [k, v[2]]))};
+  const badge = o => tm(o.status === 'cancelled' ? 'p_cancel' : BUY.pay[2](o) ? 'p_pay' : o.status === 'shipping' ? 'p_get' : o.status === 'delivered' ? 'p_ok' : 'p_send');
+  const line = (o, n, i, k) => {
+    const p = PRODS.find(p => p.id === i.product_id);
+    return `<div class="bline"><span class="pic">${p ? picture(p) : ''}</span><div><b>${esc(i.name)}</b><div class="row sp sm mute"><span>${i.color === 'ตามรูป' ? '' : esc(i.color) + ' · '}${t('size')} ${esc(i.size)}</span><span>×${i.qty}</span></div></div></div>
+      <div class="bact">${p ? `<button class="small" data-prod="${p.id}">${tm('again')}</button>` : ''}${o.status === 'delivered' && !i.reviewed ? `<button class="small hot" data-rv="${n}|${k}">${tm('p_rate')}</button>` : ''}</div>`;
+  };
+  const card = ([o, n]) => `<article class="myo stackv"><div class="row sp"><b>${esc(o.no)}</b><b class="st">${badge(o)}</b></div>
+    ${(o.items || []).map((i, k) => line(o, n, i, k)).join('')}
+    <div class="row sp"><span class="mute sm">${when(o.created_at)}</span><span>${tm('p_total', (o.items || []).reduce((a, i) => a + i.qty, 0))} <b>${fmt(o.total_cur, o.currency)}</b></span></div>
+    ${o.status === 'cancelled' ? '' : statusBar(o)}${BUY.pay[2](o) ? `<p class="sm mute">${tm('p_wait')}</p>` : ''}${parcel(o)}</article>`;
+  const d = dialog(`<div class="bhead"><button data-back aria-label="${tm('back')}">‹</button><h2>${tm('myBuys')}</h2><button data-chat aria-label="${t('contact')}">${svg(ICON.chat)}</button><button data-close aria-label="ปิด">×</button></div>
+    <nav class="btabs">${tabs.map(([k, label]) => `<button data-tab2="${k}">${tm(label)}</button>`).join('')}</nav><div id="mine" class="stackv"></div>`, true);
+  d.classList.add('acct', 'buysp');
+  const show1 = v => {
+    const list = me.orders.map((o, n) => [o, n]).filter(([o]) => match[v](o));
+    $$('[data-tab2]', d).forEach(b => { b.classList.toggle('on', b.dataset.tab2 === v); if (b.dataset.tab2 === v) b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.clientWidth / 2 + b.clientWidth / 2 });
+    $('#mine', d).innerHTML = list.map(card).join('') || `<p class="empty">${tm('noOrders')}</p>`;
+    $$('[data-rv]', d).forEach(b => b.onclick = () => { const [n, k] = b.dataset.rv.split('|'); reviewDlg(me, me.orders[n], me.orders[n].items[k]) });
+  };
+  $$('[data-tab2]', d).forEach(b => b.onclick = () => show1(b.dataset.tab2));
+  $('[data-back]', d).onclick = () => accountDlg();
+  $('[data-chat]', d).onclick = () => contactDlg();
+  show1(view);
 }
 function loginDlg(signup) {
   const d = dialog(`${head(signup ? tm('register') : tm('login'))}<form class="stackv" id="ac">
@@ -155,7 +209,7 @@ function reviewDlg(me, o, item) {
     <label class="f">${tm('comment')}<textarea name="body" id="rf-b" maxlength="500"></textarea></label><p class="err" role="alert"></p><button class="main">${tm('send')}</button></form>`, true);
   $('#rf', d).onsubmit = e => {
     e.preventDefault(); const f = formData(e.target);
-    busy(e.submitter, async () => { await api.addReview({...f, rating: +f.rating, no: o.no, phone: o.phone, product_id: item.product_id}); await loadShop(); renderShop(); toast(tm('thanks')); await accountDlg() }, shopErr);
+    busy(e.submitter, async () => { await api.addReview({...f, rating: +f.rating, no: o.no, phone: o.phone, product_id: item.product_id}); await loadShop(); renderShop(); toast(tm('thanks')); await buysDlg('done') }, shopErr);
   };
 }
 function trackDlg() {

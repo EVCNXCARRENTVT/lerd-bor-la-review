@@ -186,3 +186,8 @@ img.qr{max-width:280px;width:100%;margin:auto;display:block}
 .shop .top .name{background:none}
 .shop .find{background:#fffdf7;border:1px solid #e2c987}
 .staff .top{background:linear-gradient(180deg,#fbf3dd,#f3e2b3);border-bottom:1px solid #e2c987}.staff .top img{mix-blend-mode:multiply}
+.staff .burger,.staff .mob{display:none}
+@media(max-width:760px){.staff .top .w{flex-wrap:nowrap}.staff .top .desk{display:none}.staff .burger{display:block;flex:none;width:44px;height:44px;padding:0;font-size:24px;line-height:1;background:#fffaf0;border:1px solid #e2c987;border-radius:10px}
+.staff .tabs{display:none;position:absolute;top:100%;left:0;right:0;border-bottom:1px solid #e2c987;box-shadow:0 12px 24px #0002;max-height:75vh;overflow-y:auto}.staff .top.open .tabs{display:block}
+.staff .top .tabs .w{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;overflow:visible;min-height:0;padding:6px 12px}.staff .mob{display:block}.staff .tabs button{font-size:16px;text-align:left;min-height:48px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}.staff .tabs button.on{background:var(--blush)}.staff .tabs span.mob{padding:8px 12px}}
+.staff .top .name{background:none}.staff .tabs{max-height:calc(100vh - 140px)}

@@ -20,8 +20,11 @@ async function renderAdmin() {
   if (!ME) return renderLogin();
   let tab = location.hash.split('-')[1]; if (!tabs.some(x => x[0] === tab)) tab = tabs[0]?.[0];
   $('#app').innerHTML = `${api.demo ? `<div class="demo"><div class="w row">โหมดทดลอง · ลองเป็นตำแหน่ง <select id="demoRole" style="width:auto">${opts(Object.fromEntries(Object.entries(ROLES).filter(([k]) => k !== 'pending')), ME.role)}</select><button class="small" data-act="reset">ล้างข้อมูลตัวอย่าง</button></div></div>` : ''}
-    <header class="top"><div class="w"><img src="img/icon.png" alt=""><button class="name" data-act="home">LERD BOR LA <i>หลังบ้าน</i></button><span class="sm">${esc(ME.name || ME.email)} · ${ROLES[ME.role]}</span><button class="small" data-act="home">ดูหน้าร้าน</button>${api.demo ? '' : '<button class="small" data-act="out">ออกจากระบบ</button>'}</div></header>
-    <nav class="tabs"><div class="w">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div></nav><div class="w page" id="page"><p class="empty">กำลังโหลด...</p></div>`;
+    <header class="top" id="hd"><div class="w"><img src="img/icon.png" alt=""><button class="name" data-act="home">LERD BOR LA <i>หลังบ้าน</i></button><span class="sm desk">${esc(ME.name || ME.email)} · ${ROLES[ME.role]}</span><button class="small desk" data-act="home">ดูหน้าร้าน</button>${api.demo ? '' : '<button class="small desk" data-act="out">ออกจากระบบ</button>'}<button class="burger" id="burger" aria-label="เมนู" aria-expanded="false">☰</button></div>
+    <nav class="tabs" id="menu"><div class="w"><span class="sm mute mob">${esc(ME.name || ME.email)} · ${ROLES[ME.role]}</span>${tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}<button class="mob" data-act="home">ดูหน้าร้าน</button>${api.demo ? '' : '<button class="mob" data-act="out">ออกจากระบบ</button>'}</div></nav></header><div class="w page" id="page"><p class="empty">กำลังโหลด...</p></div>`;
+  const menu = open => { $('#hd').classList.toggle('open', open); $('#burger').setAttribute('aria-expanded', open) };
+  $('#burger').onclick = () => menu(!$('#hd').classList.contains('open'));
+  $('#menu').addEventListener('click', () => menu(false));
   if (!tab) return page(`<div class="panel stackv"><h1>รอเจ้าของร้านอนุมัติ</h1><p>บัญชีของคุณสมัครแล้ว ให้เจ้าของร้านเข้าเมนู "ทีมงาน" แล้วกำหนดตำแหน่งให้ จากนั้นกดโหลดใหม่</p><div><button data-act="reload">โหลดใหม่</button></div></div>`);
   try { A.set = await api.settings(); await VIEWS[tab]() } catch (e) { console.error(e); page(`<div class="panel"><p class="err">${esc(errText(e))}</p><button data-act="reload">ลองใหม่</button></div>`) }
 }

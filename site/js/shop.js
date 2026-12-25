@@ -49,7 +49,12 @@ const LINE = {
 const lineIcon = c => `<svg class="li-ic" viewBox="0 0 34 34" aria-hidden="true"><path d="${LINE[c] || LINE.other}"/></svg>`;
 const catPic = c => { const p = PRODS.find(p => p.category === c && imgUrl(p.image_url)); if (p) return picture(p); return lineIcon(c) };
 const priced = p => +p.price_lak > 0;
-const priceTag = p => priced(p) ? show(p.price_lak) : tm('ask');
+const priceTag = p => priced(p) ? show(p.price_lak) : ''; // ยังไม่ตั้งราคา ไม่เขียนอะไร
+// ไซซ์ที่มี: สินค้าที่ตั้งราคาแล้วนับเฉพาะที่มีของ ตัวเลขเรียงติดกันย่อเป็นช่วง
+function sizeText(p) {
+  const l = uniq(live(p).filter(v => !priced(p) || v.stock > 0).map(v => v.size)).sort(sizeSort);
+  return l.length > 2 && l.every((x, i) => +x === +l[0] + i) ? `${l[0]}-${l[l.length - 1]}` : l.join(', ');
+}
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 
 function renderShop() {
@@ -89,7 +94,7 @@ function renderShop() {
 function drawGrid() {
   const q = query.trim().toLowerCase();
   const list = PRODS.filter(p => (cat === 'all' || p.category === cat) && (!favOnly || favs.includes(p.id)) && (!q || [p.name, p.name_lo, p.code].join(' ').toLowerCase().includes(q))
-    && (!fsize && !fcolor || live(p).some(v => (!fsize || v.size === fsize) && (!fcolor || v.color === fcolor) && v.stock > 0)));
+    && (!fsize && !fcolor || live(p).some(v => (!fsize || v.size === fsize) && (!fcolor || v.color === fcolor) && (!priced(p) || v.stock > 0))));
   const by = {new: (a, b) => b.id - a.id, low: (a, b) => a.price_lak - b.price_lak, high: (a, b) => b.price_lak - a.price_lak, off: (a, b) => offPct(b) - offPct(a)}[sortBy];
   if (by) list.sort(by);
   $$('[data-act=favs]').forEach(b => b.classList.toggle('act', favOnly));
@@ -98,7 +103,7 @@ function drawGrid() {
   $('#grid').innerHTML = list.map(p => {
     const vs = live(p), out = priced(p) && !vs.some(v => v.stock > 0), dots = uniq(vs.filter(v => v.color !== 'ตามรูป').map(v => hex(v.hex))), off = offPct(p), fav = favs.includes(p.id);
     return `<article class="card"><div class="pic"><button class="open" data-prod="${p.id}" aria-label="${esc(pname(p))}">${picture(p, fcolor && vs.find(v => v.color === fcolor)?.hex)}</button>${out ? `<em class="sold">${t('sold')}</em>` : off ? `<em>-${off}%</em>` : isNew(p) ? `<em class="nw">${tm('new')}</em>` : ''}<button class="heart${fav ? ' on' : ''}" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${tm('fav')}">${icon('heart')}</button></div>
-      <p class="nm">${esc(pname(p))}</p><div class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}${rated(p).length ? `<span class="sm">★ ${avg(rated(p)).toFixed(1)} (${rated(p).length})</span>` : ''}</div>
+      <p class="nm">${esc(pname(p))}</p><p class="sz">${sizeText(p) ? `${t('size')} <b>${esc(sizeText(p))}</b>` : '&nbsp;'}</p><div class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}${rated(p).length ? `<span class="sm">★ ${avg(rated(p)).toFixed(1)} (${rated(p).length})</span>` : ''}</div>
       <div class="buy"><span class="price${off ? ' cut' : ''}">${priceTag(p)}${off ? `<s>${show(p.old_price_lak)}</s>` : ''}</span><button class="qa" data-prod="${p.id}" aria-label="${t('add')}"${out ? ' disabled' : ''}>${icon('bag')}</button></div></article>`;
   }).join('') || `<div class="empty"><p>${favOnly ? tm('noFav') : PRODS.length ? t('none') : tm('soon')}</p>${filtered ? `<button data-act="clear">${tm('clear')}</button>` : ''}</div>`;
 }

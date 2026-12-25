@@ -158,3 +158,4 @@ a.go{display:block;text-align:center;background:var(--pink);color:#fff;text-deco
 .stars{color:#e8a100;letter-spacing:1px}.stars i{color:#ddd;font-style:normal}
 .rv{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}.li1{border-bottom:1px solid var(--line);padding-bottom:8px}
 .myo{border:1px solid var(--line);border-radius:8px;padding:12px}
+.card .sz{margin:0;font-size:14px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .price:empty{min-height:1.2em;display:inline-block}

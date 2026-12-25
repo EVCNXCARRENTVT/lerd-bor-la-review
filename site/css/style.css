@@ -179,3 +179,10 @@ img.qr{max-width:280px;width:100%;margin:auto;display:block}
 .shop .top .ib{color:var(--ink)}.shop .top .ib.act{color:var(--pink)}
 .shop .find{background:var(--blush);border-radius:99px}.find span{background:var(--pink);border-radius:99px}
 .catnav button{color:var(--ink)}.catnav button.on{color:var(--pink);border-color:var(--pink)}
+/* แถบบนสีทองอ่อน */
+.shop .top{background:linear-gradient(180deg,#fbf3dd,#f3e2b3);border-bottom:1px solid #e2c987}
+.shop .top select{background:#fffaf0;border-color:#e2c987}
+.shop .top .name img{mix-blend-mode:multiply}
+.shop .top .name{background:none}
+.shop .find{background:#fffdf7;border:1px solid #e2c987}
+.staff .top{background:linear-gradient(180deg,#fbf3dd,#f3e2b3);border-bottom:1px solid #e2c987}.staff .top img{mix-blend-mode:multiply}

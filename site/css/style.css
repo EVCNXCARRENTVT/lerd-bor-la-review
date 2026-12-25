@@ -172,3 +172,10 @@ a.go{display:block;text-align:center;background:var(--pink);color:#fff;text-deco
 img.qr{max-width:280px;width:100%;margin:auto;display:block}
 @media(max-width:760px){.pd{grid-template-columns:1fr}.gal{flex-direction:column-reverse}.gal .pic{width:100%;flex:none}.gal .thumbs{flex-direction:row;overflow-x:auto;max-width:100%}}
 .pm .end{margin-left:auto;white-space:nowrap}
+/* แถบบนพื้นขาว ให้กลืนกับโลโก้ */
+.shop .top{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.shop .top select{background:#fff;color:var(--ink);border-color:var(--line);border-radius:99px}
+.shop .top .name{padding:0}
+.shop .top .ib{color:var(--ink)}.shop .top .ib.act{color:var(--pink)}
+.shop .find{background:var(--blush);border-radius:99px}.find span{background:var(--pink);border-radius:99px}
+.catnav button{color:var(--ink)}.catnav button.on{color:var(--pink);border-color:var(--pink)}

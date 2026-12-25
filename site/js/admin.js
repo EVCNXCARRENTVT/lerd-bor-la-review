@@ -31,7 +31,7 @@ const act = (btn, fn, msg = 'บันทึกแล้ว') => busy(btn, async
 function renderLogin() {
   let signup = false;
   const draw = () => {
-    $('#app').innerHTML = `<div class="login stackv"><img src="img/logo.png" alt="LERD BOR LA Review"><form class="panel stackv" id="lg"><h1>${signup ? 'สมัครบัญชีทีมงาน' : 'เข้าสู่ระบบทีมงาน'}</h1>
+    $('#app').innerHTML = `<div class="login stackv"><img src="img/logo.png?v=3" alt="LERD BOR LA Review"><form class="panel stackv" id="lg"><h1>${signup ? 'สมัครบัญชีทีมงาน' : 'เข้าสู่ระบบทีมงาน'}</h1>
       ${signup ? '<label class="f">ชื่อของคุณ<input name="name" id="lg-name" required></label>' : ''}
       <label class="f">อีเมล<input name="email" id="lg-email" type="email" required autocomplete="email"></label>
       <label class="f">รหัสผ่าน${signup ? ' (อย่างน้อย 8 ตัว)' : ''}<input name="password" id="lg-pass" type="password" required minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}"></label>

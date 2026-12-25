@@ -42,7 +42,7 @@ function renderShop() {
   $('#app').innerHTML = `${api.demo ? `<div class="demo"><div class="w">โหมดทดลอง: สินค้าและออเดอร์เป็นข้อมูลตัวอย่าง เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีการสั่งซื้อจริง</div></div>` : ''}
   ${deals.length ? `<div class="strip">${deals.map(d => `<span>${esc(d)}</span>`).join('')}</div>` : ''}
   <header class="top"><div class="w">
-    <button class="name" data-act="home"><img src="img/logo.png" alt="LERD BOR LA Review"></button>
+    <button class="name" data-act="home"><img src="img/logo.png?v=3" alt="LERD BOR LA Review"></button>
     <label class="find">${icon('search')}<input id="q" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"></label>
     ${sel('lang', 'ภาษา', [['th', 'ไทย'], ['lo', 'ລາວ'], ['en', 'EN']], lang)}
     ${sel('cur', 'สกุลเงิน', [['LAK', '₭ LAK'], ['THB', '฿ THB'], ['USD', '$ USD']], cur)}
@@ -50,7 +50,7 @@ function renderShop() {
     <button class="ib desk" data-act="track" aria-label="${t('track')}" title="${t('track')}">${icon('box')}</button>
     <button class="ib desk" data-act="cart" aria-label="${t('cart')}">${icon('bag')}<b class="cartN"></b></button>
   </div></header>
-  <section class="promo"><div class="w"><div><img src="img/logo.png" alt="LERD BOR LA Review"></div><div class="pr"><p>${maxOff ? tm('upTo', maxOff) : t('tag')}</p><button data-act="shop">${t('shopNow')}</button></div><div class="art">${shoe('heels', '#f4e3c8')}</div></div></section>
+  <section class="promo"><div class="w"><div><img src="img/logo.png?v=3" alt="LERD BOR LA Review"></div><div class="pr"><p>${maxOff ? tm('upTo', maxOff) : t('tag')}</p><button data-act="shop">${t('shopNow')}</button></div><div class="art">${shoe('heels', '#f4e3c8')}</div></div></section>
   ${cats.length ? `<nav class="w circles"><button data-cat="all"><span>${shoe('flats', '#e0145c')}</span>${t('all')}</button>${cats.map(c => { const p = PRODS.find(p => p.category === c); return `<button data-cat="${c}"><span>${picture(p)}</span>${t(c)}</button>` }).join('')}</nav>` : ''}
   <section class="filters" id="list"><div class="w"><div class="chips">${['all', ...cats].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div>
     <div class="fsel">${sel('sortBy', tm('rec'), ['rec', 'new', 'low', 'high', 'off'].map(k => [k, tm(k)]), sortBy)}${sel('fsize', t('size'), [['', tm('sizes')], ...sizes.map(x => [x, t('size') + ' ' + x])], fsize)}${sel('fcolor', t('color'), [['', tm('colors')], ...colors.map(x => [x, x])], fcolor)}<span class="count" id="count"></span></div></div></section>

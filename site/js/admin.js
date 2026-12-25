@@ -320,22 +320,39 @@ async function popular() {
     <div class="g2"><section class="panel"><h2>ไซซ์ที่ลูกค้าสั่งมาก</h2>${bars(sizes, k => 'ไซซ์ ' + k)}</section><section class="panel"><h2>หมวดที่ลูกค้านิยม</h2>${bars(cats, k => L.th[k] || k)}</section></div>`;
 }
 
+// เงินปลายทางที่ลูกค้าจ่ายแล้วแต่ขนส่งยังไม่โอนเข้าร้าน (ทุกวันที่)
+function codHeld(orders) {
+  const l = orders.filter(o => o.pay_status === 'collected' && o.status !== 'cancelled');
+  return `<section class="panel stackv"><h2>เงิน COD ยังอยู่กับคนส่ง</h2><div class="row sp"><span>${l.length} ออเดอร์ ลูกค้าจ่ายแล้ว ยังไม่โอนเข้าร้าน</span><b class="num">${fmt(l.reduce((a, o) => a + +o.total_lak, 0))}</b></div>
+    ${l.map(o => `<div class="row sp"><span><b>${esc(o.no)}</b> · ${esc(o.customer_name)}<br><span class="sm mute">${esc([o.courier, o.tracking].filter(Boolean).join(' · ') || 'ไรเดอร์ร้าน')}${o.delivered_at ? ' · รับของ ' + when(o.delivered_at) : ''}</span></span><span class="num">${fmt(o.total_cur, o.currency)} <button class="small" data-cod="${o.id}">รับยอดเงินแล้ว</button></span></div>`).join('')}
+    <p class="sm mute">ยังไม่นับเป็นยอดขายจนกว่าจะกด "รับยอดเงินแล้ว"</p></section>`;
+}
+
+function codPaid(orders) {
+  const l = orders.filter(o => o.pay_method === 'cod' && o.pay_status === 'paid' && o.paid_at).sort((a, b) => b.paid_at.localeCompare(a.paid_at)).slice(0, 30);
+  return `<section class="panel stackv"><h2>เงิน COD ที่รับเข้าร้านแล้ว</h2>${l.map(o => { const by = [...(o.history || [])].reverse().find(e => e.p === 'paid')?.by;
+    return `<div class="row sp"><span><b>${esc(o.no)}</b> · ${esc(o.customer_name)}<br><span class="sm mute">${esc([o.courier, o.tracking].filter(Boolean).join(' · ') || 'ไรเดอร์ร้าน')}${o.delivered_at ? '<br>ลูกค้ารับของ ' + when(o.delivered_at) : ''}</span><br><span class="sm"><b>ร้านรับเงิน ${when(o.paid_at)}</b>${by ? ' · ยืนยันโดย ' + esc(by) : ''}</span></span><b class="num">${fmt(o.total_cur, o.currency)}</b></div>` }).join('') || '<p class="mute">ยังไม่มีรายการ</p>'}</section>`;
+}
+
 async function viewReport() {
   A.from ||= today(-13); A.to ||= today();
   const r = await api.report(A.from, A.to), gross = r.sales - r.cogs, net = gross - r.expenses;
   const days = []; for (let d = new Date(A.from + 'T00:00:00Z'); days.length < 92 && d <= new Date(A.to + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) { const k = d.toISOString().slice(0, 10), x = r.by_day.find(y => y.d === k); days.push({d: k, v: +x?.v || 0, p: +x?.p || 0}) }
   const max = Math.max(1, ...days.map(d => d.v)), short = d => new Date(d + 'T00:00:00Z').toLocaleDateString('th-TH', {day: 'numeric', month: 'short', timeZone: 'UTC'});
   const bars = (list, name, val) => { const m = Math.max(1, ...list.map(val)); return list.map(x => `<div class="hb"><span class="sm">${esc(name(x))}</span><span><i style="width:${val(x) / m * 100}%"></i></span><span class="num sm">${fmt(val(x))}</span></div>`).join('') || '<p class="mute">ยังไม่มีข้อมูล</p>' };
-  const pop = await popular();
+  const pop = await popular(), held = await api.orders();
   page(`<h1>ยอดขายและกำไร</h1><div class="row">${[['วันนี้', today(), today()], ['7 วัน', today(-6), today()], ['14 วัน', today(-13), today()], ['เดือนนี้', today().slice(0, 8) + '01', today()]].map(([n, a, b]) => `<button class="small ${a === A.from && b === A.to ? 'on' : ''}" data-r="${a}|${b}">${n}</button>`).join('')}
     <input type="date" id="r-from" value="${A.from}" style="width:auto" aria-label="ตั้งแต่"><input type="date" id="r-to" value="${A.to}" style="width:auto" aria-label="ถึง"></div>
     <div class="figs num"><div>ยอดขาย<b>${fmt(r.sales)}</b><span class="sm mute">${r.orders} บิลที่รับเงินแล้ว</span></div><div>ต้นทุนสินค้า<b>${fmt(r.cogs)}</b><span class="sm mute">กำไรขั้นต้น ${fmt(gross)}</span></div><div>ค่าใช้จ่าย<b>${fmt(r.expenses)}</b></div><div class="net">กำไรสุทธิ<b>${fmt(net)}</b><span class="sm">ประมาณ ${money(net, A.set, 'THB')} / ${money(net, A.set, 'USD')}</span></div></div>
+    ${codHeld(held)}
+    ${codPaid(held)}
     ${pop}
     <p class="sm">รอรับเงินอีก <b>${fmt(r.receivable)}</b> · มูลค่าสต็อกตามต้นทุน <b>${fmt(r.stock_value)}</b></p>
     <section class="panel"><h2>ยอดขายรายวัน (กีบ)</h2><p class="tip sm" id="tip">สูงสุด ${fmt(Math.max(0, ...days.map(d => d.v)))} · ชี้หรือแตะแท่งเพื่อดูยอดและกำไรขั้นต้น</p><div class="days">${days.map(d => `<span tabindex="0" data-tip="${short(d.d)}: ขาย ${fmt(d.v)} กำไรขั้นต้น ${fmt(d.p)}" aria-label="${short(d.d)} ${fmt(d.v)}"><i style="height:${d.v / max * 100}%"></i></span>`).join('')}</div><div class="row sp sm mute"><span>${short(days[0]?.d || A.from)}</span><span>${short(days.at(-1)?.d || A.to)}</span></div></section>
     <div class="g2"><section class="panel"><h2>ช่องทางขาย</h2>${bars(r.by_channel, x => CH[x.k] + ' (' + x.n + ')', x => +x.v)}</section><section class="panel"><h2>ค่าใช้จ่ายตามหมวด</h2>${bars(r.by_expense, x => x.k, x => +x.v)}</section>
     <section class="panel"><h2>เงินที่รับตามสกุล</h2>${r.by_currency.map(x => `<div class="row sp"><span>${{LAK: 'กีบ', THB: 'บาท', USD: 'ดอลลาร์'}[x.k]} (${x.n} บิล)</span><b class="num">${fmt(x.v, x.k)}</b></div>`).join('') || '<p class="mute">ยังไม่มีข้อมูล</p>'}</section></div>
     <section class="panel"><h2>ยอดขายและกำไรรายรุ่น</h2><div class="scroll"><table><tr><th>รุ่น</th><th class="num">ชิ้น</th><th class="num">ยอดขาย</th><th class="num">กำไร</th></tr>${r.top.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${fmt(x.sales)}</td><td class="num">${fmt(x.profit)}</td></tr>`).join('')}</table></div><p class="sm mute">ยอดขายรายรุ่นยังไม่หักส่วนลดท้ายบิล</p></section>`);
+  $$('[data-cod]').forEach(b => b.onclick = () => { const o = held.find(o => o.id === +b.dataset.cod); confirmDlg(`ยืนยันว่าได้รับเงิน ${fmt(o.total_cur, o.currency)} ของ ${o.no}`, () => api.confirmPay(o.id)) });
   $$('[data-r]').forEach(b => b.onclick = () => { [A.from, A.to] = b.dataset.r.split('|'); viewReport() });
   for (const k of ['from', 'to']) $('#r-' + k).onchange = e => { if (!e.target.value) return; A[k] = e.target.value; if (A.from > A.to) A.from = A.to = e.target.value; viewReport() };
   $$('[data-tip]').forEach(s => s.onpointerenter = s.onfocus = s.onclick = () => $('#tip').textContent = s.dataset.tip);

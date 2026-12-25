@@ -45,7 +45,7 @@ function liveApi(cfg) {
     report: (a, b) => rpc('report', {p_from: a, p_to: b}),
     expenses: async (a, b) => un(await sb.from('expenses').select('*').gte('spent_on', a).lte('spent_on', b).order('spent_on', {ascending: false}).limit(500)),
     addExpense: p => rpc('add_expense', {p}), delExpense: id => rpc('delete_expense', {p_id: id}),
-    saveSettings: p => rpc('save_settings', {p}), setQr: url => rpc('set_payment_qr', {p_url: url}),
+    saveSettings: p => rpc('save_settings', {p}), setQr: url => rpc('set_payment_qr', {p_url: url}), getNotify: () => rpc('get_notify'), setNotify: (t, u, h, on) => rpc('set_notify', {p_token: t, p_user: u, p_hour: h, p_enabled: on}), testNotify: () => rpc('test_notify'),
     async uploadSlip(blob, path) {
       const {error} = await sb.storage.from('slips').upload(path, blob, {contentType: 'image/jpeg'});
       if (error && !/exists|duplicate/i.test(error.message)) throw error; return path

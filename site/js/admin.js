@@ -455,6 +455,20 @@ async function viewSettings() {
     $('#st').insertAdjacentHTML('afterend', `<section class="panel stackv"><h2>QR รับเงินของร้าน</h2><p class="sm mute">ลูกค้าที่เลือกโอนก่อนจะเห็น QR นี้ และต้องแนบสลิป</p>${imgUrl(s.qr_url) ? `<img class="qr" src="${imgUrl(s.qr_url)}" alt="QR">` : '<p class="err">ยังไม่ได้ใส่ QR</p>'}<label class="f">เลือกรูป QR<input type="file" id="qr-f" accept="image/*"></label></section>`);
     $('#qr-f').onchange = e => e.target.files[0] && busy(e.target, async () => { await api.setQr(await api.upload(await shrink(e.target.files[0]))); await reload(); toast('บันทึก QR แล้ว') });
   }
+  if (o) await notifyPanel();
   $('#st').onsubmit = e => { e.preventDefault(); const f = formData(e.target); for (const k of ['thb_lak', 'usd_lak', 'shipping_lak', 'free_ship_lak', 'low_stock']) if (k in f) f[k] = +f[k]; act(e.submitter, () => api.saveSettings(f)) };
+}
+async function notifyPanel() {
+  const n = await api.getNotify();
+  $('#st').insertAdjacentHTML('afterend', `<form class="panel stackv" id="nt"><h2>ส่งสรุปรายรับเข้า LINE ทุกวัน</h2>
+    <ol class="sm"><li>เปิด <a href="https://manager.line.biz" target="_blank" rel="noopener">manager.line.biz</a> สร้างบัญชีทางการของร้าน (ฟรี) แล้วเปิดใช้ Messaging API ในเมนูตั้งค่า</li><li>เปิด <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers</a> เลือกบัญชีนั้น แท็บ Messaging API กดออก Channel access token และสแกน QR เพิ่มเป็นเพื่อน</li><li>แท็บ Basic settings คัดลอก "Your user ID" (ขึ้นต้นด้วย U)</li><li>วางสองค่าด้านล่าง กดบันทึก แล้วกดส่งทดสอบ</li></ol>
+    <label class="f">Channel access token<input type="password" id="nt-t" name="token" autocomplete="off" placeholder="${n.has_token ? 'บันทึกไว้แล้ว เว้นว่างถ้าไม่เปลี่ยน' : ''}"></label>
+    <label class="f">Your user ID<input id="nt-u" name="user" autocomplete="off" value="${esc(n.line_user)}" pattern="U[0-9a-f]{32}"></label>
+    <label class="f">ส่งเวลา (เวลาเวียงจันทน์)<select id="nt-h" name="hour">${Array.from({length: 24}, (_, h) => `<option value="${h}"${h === n.hour ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></label>
+    <label class="row"><input type="checkbox" id="nt-on" style="width:auto"${n.enabled ? ' checked' : ''}> เปิดส่งอัตโนมัติ</label>
+    ${n.last_code ? `<p class="sm ${n.last_code === 200 ? 'mute' : 'err'}">ส่งล่าสุด: ${n.last_code === 200 ? 'สำเร็จ' : 'LINE ไม่รับ (' + n.last_code + ') ตรวจ token และ user ID'}</p>` : ''}
+    <p class="err" role="alert"></p><div class="row"><button class="main">บันทึก</button><button type="button" id="nt-test">ส่งทดสอบ</button></div></form>`);
+  $('#nt').onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.setNotify(f.token || '', f.user.trim(), +f.hour, $('#nt-on').checked)) };
+  $('#nt-test').onclick = e => busy(e.target, async () => { await api.testNotify(); toast('ส่งแล้ว ดูใน LINE ถ้าไม่เข้าให้กดโหลดหน้าใหม่เพื่อดูผล') });
 }
 const VIEWS = {orders: viewOrders, jobs: viewJobs, pos: viewPos, stock: viewStock, products: viewProducts, report: viewReport, expenses: viewExpenses, team: viewTeam, customers: viewCustomers, settings: viewSettings};

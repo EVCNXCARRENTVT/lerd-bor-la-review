@@ -60,6 +60,9 @@ function demoApi() {
     addVoucherType(title, amount, days) { need('owner', 'sales'); if (!title.trim() || !(amount >= 0) || !(days >= 1)) fail('bad_input'); (S.vtypes ||= []).push({id: id(), title: title.trim(), amount_lak: amount, days}) },
     removeVoucherType(i) { need('owner', 'sales'); S.vtypes = (S.vtypes || []).filter(v => v.id !== i) },
     allExpenses: (a, b) => clone(S.expenses.filter(e => e.spent_on >= a && e.spent_on <= b)),
+    getNotify() { need('owner'); return {has_token: false, line_user: '', hour: 21, enabled: false, ...S.notify} },
+    setNotify(token, user, hour, enabled) { need('owner'); S.notify = {has_token: !!token || !!S.notify?.has_token, line_user: user, hour, enabled} },
+    testNotify() { need('owner'); if (!S.notify?.has_token || !S.notify.line_user) fail('notify_not_set') },
     customers() {
       need('owner', 'sales'); const m = new Map((S.customers || []).map(c => [c.phone, {id: c.id, name: c.name, phone: c.phone, address: c.address}]));
       S.orders.filter(o => o.status !== 'cancelled' && o.phone.length >= 8).forEach(o => { const c = m.get(o.phone) || {id: null, name: o.customer_name, phone: o.phone, address: o.address}; m.set(o.phone, c);

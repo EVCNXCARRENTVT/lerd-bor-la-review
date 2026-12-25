@@ -72,8 +72,8 @@ function renderShop() {
     {c: 'c-new', k: tm('latest'), h: tm('fresh'), sort: 'new', list: [...ready].sort((a, b) => b.id - a.id)},
     {c: 'c-soon', k: tm('coming'), h: tm('comingT'), list: PRODS.filter(coming).sort((a, b) => b.id - a.id), soon: true}
   ].filter(x => x.list.length);
-  const promo = slides.length ? `<div class="promo"><div class="tabs2">${slides.map((x, i) => `<button data-slide="${i}" class="${i ? '' : 'on'}">${x.k}</button>`).join('')}</div>
-    <div class="track" id="track">${slides.map(x => `<div class="slide ${x.c}"><div class="say"><h1>${x.h}</h1>${x.soon ? '' : `<button data-more="${x.sort || ''}">${tm('seeAll')} ›</button>`}</div><div class="picks">${x.list.slice(0, 3).map(mini).join('')}</div></div>`).join('')}</div></div>`
+  const promo = slides.length ? `<div class="promo"><div class="track" id="track">${slides.map(x => `<div class="slide ${x.c}"><div class="say"><small>${x.k}</small><h1>${x.h}</h1>${x.soon ? '' : `<button data-more="${x.sort || ''}">${tm('seeAll')} ›</button>`}</div><div class="picks">${x.list.slice(0, 2).map(mini).join('')}</div></div>`).join('')}</div>
+    <div class="dots2">${slides.length > 1 ? slides.map((x, i) => `<button data-slide="${i}" class="${i ? '' : 'on'}" aria-label="${x.k}"></button>`).join('') : ''}</div></div>`
     : `<div class="hero2"><div class="say"><p>LERD BOR LA Review</p><h1>${tm('hero')}</h1><button data-act="shop">${t('shopNow')}</button></div><img class="gold" src="img/heel.png?v=9" alt=""></div>`;
   $('#app').innerHTML = `${api.demo ? `<div class="demo"><div class="w">โหมดทดลอง: สินค้าและออเดอร์เป็นข้อมูลตัวอย่าง เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีการสั่งซื้อจริง</div></div>` : ''}
   <header class="top"><div class="w">

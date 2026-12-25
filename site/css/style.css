@@ -191,17 +191,15 @@ img.qr{max-width:280px;width:100%;margin:auto;display:block}
 .staff .tabs{display:none;position:absolute;top:100%;left:0;right:0;border-bottom:1px solid #e2c987;box-shadow:0 12px 24px #0002;max-height:75vh;overflow-y:auto}.staff .top.open .tabs{display:block}
 .staff .top .tabs .w{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;overflow:visible;min-height:0;padding:6px 12px}.staff .mob{display:block}.staff .tabs button{font-size:16px;text-align:left;min-height:48px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}.staff .tabs button.on{background:var(--blush)}.staff .tabs span.mob{padding:8px 12px}}
 .staff .top .name{background:none}.staff .tabs{max-height:calc(100vh - 140px)}
-/* ป้ายโฆษณาด้านบนร้าน */
-.promo{margin-top:10px;border:1px solid #f3dde4;border-radius:10px;overflow:hidden;background:linear-gradient(105deg,#fff 0,#fff 45%,#ffe3ec 100%)}
-.tabs2{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 0;scrollbar-width:none}.tabs2 button{flex:1 0 auto;min-height:36px;padding:4px 12px;font-size:13px;border:1px solid #e2c987;background:#fffaf0;border-radius:99px}.tabs2 button.on{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
-.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.track::-webkit-scrollbar,.tabs2::-webkit-scrollbar{display:none}
-.slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;display:grid;grid-template-columns:1fr 1.3fr;gap:16px;align-items:center;padding:14px clamp(12px,3vw,36px) 16px}
-.slide .say{display:grid;gap:12px;justify-items:start}.slide h1{font-family:'Noto Sans Thai','Noto Sans Lao',sans-serif;font-size:clamp(22px,3vw,38px);line-height:1.3}.slide .say button{background:var(--pink);border-color:var(--pink);color:#fff;border-radius:99px;padding:6px 22px;font-weight:700}
-.slide .picks{align-content:center;max-width:640px}
-@media(max-width:760px){.slide{grid-template-columns:1fr;gap:10px}.slide .say{display:flex;align-items:center;justify-content:space-between;gap:8px}.slide h1{font-size:21px}.slide .say button{flex:none;min-height:36px;padding:4px 14px;font-size:13px}.slide .picks{gap:8px}}
-.promo{border:0;background:#fff}.tabs2{padding-bottom:10px}
-.slide{color:#fff}.slide.c-deal{background:linear-gradient(120deg,#c3001d,#ff2d4f)}.slide.c-best{background:linear-gradient(120deg,#e85d04,#ff9a1f)}.slide.c-new{background:linear-gradient(120deg,#b80d67,#ff4f9a)}.slide.c-soon{background:linear-gradient(120deg,#171a4a,#4b3aa8)}
-.slide h1{color:#fff;font-weight:800}.slide h1 em{font-style:normal;color:#ffe45c;font-size:1.6em}.slide .say button{background:#161010;border:2px solid #ffe45c;color:#fff}
-.slide .picks b{color:#c3001d}
+/* ป้ายโฆษณาด้านบนร้าน: ป้ายเดียว เลื่อนสลับเอง */
+.promo{position:relative;margin-top:8px;border-radius:12px;overflow:hidden}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 12px 22px 16px;color:#fff}
+.slide.c-deal{background:linear-gradient(120deg,#c3001d,#ff2d4f)}.slide.c-best{background:linear-gradient(120deg,#e85d04,#ff9a1f)}.slide.c-new{background:linear-gradient(120deg,#b80d67,#ff4f9a)}.slide.c-soon{background:linear-gradient(120deg,#171a4a,#4b3aa8)}
+.slide .say{display:grid;gap:4px;justify-items:start}.slide small{font-weight:700;font-size:13px}
+.slide h1{font-family:'Noto Sans Thai','Noto Sans Lao',sans-serif;font-size:clamp(19px,3vw,36px);line-height:1.25;color:#fff;font-weight:800}.slide h1 em{font-style:normal;color:#ffe45c;font-size:1.4em;display:inline-block}
+.slide .say button{background:#161010;border:1.5px solid #ffe45c;color:#fff;border-radius:99px;min-height:32px;padding:2px 14px;font-size:13px;font-weight:700}
+.slide .picks{display:grid;grid-template-columns:repeat(2,clamp(84px,14vw,150px));gap:8px}.slide .picks button{padding:4px}.slide .picks span{aspect-ratio:1}.slide .picks b{color:#c3001d;font-size:12px}
+.dots2{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px}.dots2 button{width:7px;height:7px;min-height:0;min-width:0;padding:0;border:0;border-radius:99px;background:#ffffff80}.dots2 button.on{width:20px;background:#fff}
 .ct{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:10px 16px;border-radius:12px;color:#fff;text-decoration:none}.ct.wa{background:#128c4a}.ct.ms{background:#0a66ff}.ct.fb{background:#1b4fa0}.ct.tel{background:#161010}
 @media(max-width:760px){.shop .dock{grid-template-columns:repeat(5,minmax(0,1fr))}}

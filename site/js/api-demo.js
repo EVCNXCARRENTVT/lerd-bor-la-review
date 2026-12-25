@@ -51,7 +51,8 @@ function demoApi() {
       if (!contact(p) || !['transfer', 'cod'].includes(p.pay_method)) fail('bad_input'); if (p.items.reduce((a, i) => a + i.qty, 0) > 20) fail('too_many');
       if (S.orders.filter(o => o.phone === cleanPhone(p.phone) && o.status === 'new' && o.channel === 'web').length >= 5) fail('too_many');
       const sub = p.items.reduce((a, i) => a + i.qty * (V(i.variant_id)[1]?.price_lak || 0), 0), s = S.settings;
-      const o = make(p, 'web', 'new', 0, s.free_ship_lak > 0 && sub >= s.free_ship_lak ? 0 : s.shipping_lak, ''), c = who(p.token);
+      const cod = p.pay_method === 'cod', o = make(p, 'web', 'new', 0, cod || s.free_ship_lak > 0 && sub >= s.free_ship_lak ? 0 : s.shipping_lak, ''), c = who(p.token);
+      if (cod) { o.cod_fee_lak = Math.round(o.subtotal_lak * (s.cod_pct ?? 3) / 100); o.total_lak += o.cod_fee_lak; o.total_cur = conv(o.total_lak, s, o.currency) }
       if (c) { o.customer_id = c.id; c.address = o.address }
       if (o.pay_method === 'transfer') { if (p.slip) o.slip_path = p.slip; else if (s.qr_url) fail('slip_required') }
       return clone(o);

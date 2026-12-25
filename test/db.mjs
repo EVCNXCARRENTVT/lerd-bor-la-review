@@ -101,4 +101,12 @@ const o4=await f('anon','place_order',{...tc,slip:'123e4567-e89b-12d3-a456-42661
 assert.equal((await db.query('select slip_path from orders where no=$1',[o4.no])).rows[0].slip_path.length,40);
 assert.equal((await db.query('select pay_status from orders where no=$1',[o4.no])).rows[0].pay_status,'unpaid');
 ok('โอนก่อนต้องแนบสลิป และยังไม่นับว่าจ่ายจนกว่าร้านตรวจ');
+await db.exec(fs.readFileSync(new URL('../db/cod.sql',import.meta.url),'utf8'));
+await f('stock','adjust_stock',V[1],5,'นับ');
+const c1=await f('anon','place_order',{...cust,phone:'02088888888',items:[{variant_id:V[1],qty:2}]});
+assert.deepEqual([c1.total_lak,+c1.total_cur],[803400,1236]);
+const row=(await db.query('select cod_fee_lak f,shipping_lak s from orders where no=$1',[c1.no])).rows[0]; assert.deepEqual([+row.f,+row.s],[23400,0]);
+const c2=await f('anon','place_order',{...cust,phone:'02088888889',pay_method:'transfer',slip:'123e4567-e89b-12d3-a456-426614174001.jpg',items:[{variant_id:V[1],qty:1}]});
+assert.equal(c2.total_lak,420000);
+ok('COD บวก 3% ของค่าสินค้า ไม่คิดค่าส่ง ส่วนโอนก่อนคิดค่าส่งเหมือนเดิม');
 console.log(n,'passed');

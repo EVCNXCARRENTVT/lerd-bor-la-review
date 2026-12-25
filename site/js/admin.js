@@ -70,6 +70,7 @@ function orderCard(o) {
     <div class="sm">${o.items.map(i => `<div>${esc(i.name)} · ${esc(i.color)} · ${esc(i.size)} × ${i.qty}</div>`).join('')}</div>
     <div class="row sp"><span class="price num">${fmt(o.total_cur, o.currency)}</span>${o.currency !== 'LAK' ? `<span class="sm mute">${fmt(o.total_lak)}</span>` : ''}</div>
     ${o.courier || o.tracking ? `<div class="sm">ส่งโดย ${esc([o.courier, o.tracking].filter(Boolean).join(' · '))}</div>` : ''}
+    ${o.channel === 'web' && o.pay_method === 'cod' ? `<div class="sm">รวมค่าบริการ COD ${fmt(o.cod_fee_lak || 0)} · ค่าส่งลูกค้าจ่ายปลายทาง</div>` : ''}
     ${o.slip_path ? `<div class="row"><button class="small" data-slip="${esc(o.slip_path)}" data-twin="${esc(slipTwins(o, A.orders || []).join(', '))}">ตรวจสลิปโอนเงิน</button>${slipTwins(o, A.orders || []).length ? '<span class="tag p">สลิปซ้ำ</span>' : ''}</div>` : ''}
     ${btns.length ? `<div class="row">${btns.map(([k, n, c]) => `<button class="small ${c}" data-o="${o.id}" data-do="${k}">${n}</button>`).join('')}</div>` : ''}</article>`;
 }

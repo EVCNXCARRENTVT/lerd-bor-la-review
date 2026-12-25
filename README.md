@@ -3,6 +3,7 @@
 ร้านรองเท้าผู้หญิง: หน้าร้านออนไลน์ + หลังบ้านของทีมงาน
 
 - `site/` เว็บ (HTML/CSS/JS ธรรมดา ไม่ต้อง build) หน้าลูกค้าที่ `/` หลังบ้านที่ `#admin`
+- เว็บจริงอยู่ที่ https://lerdborla-review.github.io (repo `lerdborla-review/lerdborla-review.github.io` คือสำเนาของ `site/` แก้แล้วต้องส่งไปที่นั่นด้วย)
 - `db/` โครงสร้างฐานข้อมูล Supabase (ติดตั้งแล้วในโปรเจกต์ `lerd-bor-la-review`)
 - `test/` ทดสอบฐานข้อมูล (`node test/db.mjs`) และหน้าจอ (`node test/ui.mjs`)
 

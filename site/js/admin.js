@@ -113,7 +113,7 @@ function orderCard(o) {
     ${o.customer_name || o.phone ? `<div><b>${esc(o.customer_name)}</b> ${o.phone ? `<a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ''}<div class="sm">${esc(o.address)}</div>${o.note ? `<div class="sm box">${esc(o.note)}</div>` : ''}</div>` : ''}
     ${orderWhere(o)}
     <div>${o.items.map(itemRow).join('')}</div>
-    ${+o.discount_lak ? `<div class="sm">ส่วนลด/บัตรกำนัล -${fmt(o.discount_lak)}</div>` : ''}${+o.shipping_lak && !o.express ? `<div class="sm">ค่าส่ง ${fmt(o.shipping_lak)}</div>` : ''}
+    ${+o.discount_lak ? `<div class="sm">ส่วนลด/บัตรส่วนลด -${fmt(o.discount_lak)}</div>` : ''}${+o.shipping_lak && !o.express ? `<div class="sm">ค่าส่ง ${fmt(o.shipping_lak)}</div>` : ''}
     <div class="row sp"><span class="price num">${fmt(o.total_cur, o.currency)}</span>${o.currency !== 'LAK' ? `<span class="sm mute">${fmt(o.total_lak)}</span>` : ''}</div>
     ${o.courier || o.tracking ? `<div class="sm">ส่งโดย ${esc([o.courier, o.tracking].filter(Boolean).join(' · '))}</div>` : ''}
     ${o.channel === 'web' && o.pay_method === 'cod' ? `<div class="sm">รวมค่าบริการ COD ${fmt(o.cod_fee_lak || 0)}</div>` : ''}
@@ -359,9 +359,23 @@ async function viewReport() {
   $$('[data-tip]').forEach(s => s.onpointerenter = s.onfocus = s.onclick = () => $('#tip').textContent = s.dataset.tip);
 }
 
+// จัดกลุ่มยอดขาย ต้นทุน รายจ่าย ตามวัน สัปดาห์ (เริ่มวันจันทร์) เดือน ปี
+const PER = {d: ['รายวัน', 31], w: ['รายสัปดาห์', 26], m: ['รายเดือน', 24], y: ['รายปี', 10]};
+const perKey = (d, g) => { if (g === 'm') return d.slice(0, 7); if (g === 'y') return d.slice(0, 4); if (g === 'd') return d; const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10) };
+function periods(rep, exp, g) {
+  const m = new Map(), at = d => { const k = perKey(d, g); if (!m.has(k)) m.set(k, {k, sales: 0, cogs: 0, exp: 0}); return m.get(k) };
+  rep.by_day.forEach(x => { const r = at(x.d); r.sales += +x.v; r.cogs += +x.v - +x.p });
+  exp.forEach(e => at(e.spent_on).exp += +e.amount_lak);
+  return [...m.values()].sort((a, b) => b.k.localeCompare(a.k)).map(r => ({...r, net: r.sales - r.cogs - r.exp}));
+}
+const perName = (k, g) => { if (g === 'y') return 'ปี ' + k; const d = new Date((g === 'm' ? k + '-01' : k) + 'T00:00:00Z'), s = d.toLocaleDateString('th-TH-u-ca-gregory', {timeZone: 'UTC', day: g === 'm' ? undefined : 'numeric', month: 'short', year: 'numeric'}); return g === 'w' ? 'สัปดาห์ ' + s : s };
+
 async function viewExpenses() {
   A.mf ||= today().slice(0, 8) + '01'; A.mt ||= today();
-  const [list, orders] = await Promise.all([api.expenses(A.mf, A.mt), api.orders()]);
+  A.per ||= 'd';
+  const since = (+today().slice(0, 4) - 9) + '-01-01';
+  const [list, orders, rep, all, allExp] = await Promise.all([api.expenses(A.mf, A.mt), api.orders(), api.report(A.mf, A.mt), api.report(since, today()), api.allExpenses(since, today())]);
+  const rows = periods(all, allExp, A.per).slice(0, PER[A.per][1]);
   const day = t => new Date(t).toLocaleDateString('en-CA', {timeZone: TZ});
   const inc = orders.filter(o => o.pay_status === 'paid' && o.status !== 'cancelled' && o.paid_at && day(o.paid_at) >= A.mf && day(o.paid_at) <= A.mt).sort((a, b) => b.paid_at.localeCompare(a.paid_at));
   const sum = (l, f) => l.reduce((a, x) => a + +f(x), 0), tin = sum(inc, o => o.total_lak), tout = sum(list, e => e.amount_lak);
@@ -369,11 +383,19 @@ async function viewExpenses() {
   const how = o => o.pay_method === 'cod' ? 'COD ' + (o.courier || 'ไรเดอร์ร้าน') : METHOD[o.pay_method] || o.pay_method;
   page(`<h1>รายรับรายจ่าย</h1><div class="row">${[['วันนี้', today(), today()], ['7 วัน', today(-6), today()], ['เดือนนี้', today().slice(0, 8) + '01', today()]].map(([n, a, b]) => `<button class="small ${a === A.mf && b === A.mt ? 'on' : ''}" data-m="${a}|${b}">${n}</button>`).join('')}
     <input type="date" id="m-from" value="${A.mf}" style="width:auto" aria-label="ตั้งแต่"><input type="date" id="m-to" value="${A.mt}" style="width:auto" aria-label="ถึง"></div>
-    <div class="figs num"><div>รายรับเข้าร้าน<b>${fmt(tin)}</b><span class="sm mute">${inc.length} รายการ</span></div><div>รายจ่าย<b>${fmt(tout)}</b><span class="sm mute">${list.length} รายการ</span></div><div class="net">คงเหลือ<b>${fmt(tin - tout)}</b></div></div>
+    <div class="figs num"><div>ยอดขาย (เงินเข้า)<b>${fmt(rep.sales)}</b><span class="sm mute">${rep.orders} บิล</span></div><div>ต้นทุนสินค้า<b>${fmt(rep.cogs)}</b></div><div>รายจ่าย<b>${fmt(rep.expenses)}</b><span class="sm mute">${list.length} รายการ</span></div><div class="net">รายรับสุทธิ<b>${fmt(rep.sales - rep.cogs - rep.expenses)}</b><span class="sm">หักต้นทุนและรายจ่ายแล้ว</span></div></div>
+    <section class="panel stackv"><h2>สรุปรายรับสุทธิ (เก็บไว้ยื่นภาษี)</h2><div class="row">${Object.entries(PER).map(([k, [n]]) => `<button class="small ${k === A.per ? 'on' : ''}" data-per="${k}">${n}</button>`).join('')}<button class="small main" id="tax">ดาวน์โหลด (Excel)</button></div>
+      <div class="scroll"><table><tr><th>ช่วง</th><th class="num">สุทธิ</th><th class="num">ยอดขาย</th><th class="num">ต้นทุน</th><th class="num">รายจ่าย</th></tr>${rows.map(r => `<tr><td class="sm">${perName(r.k, A.per)}</td><td class="num b">${fmt(r.net)}</td><td class="num">${fmt(r.sales)}</td><td class="num">${fmt(r.cogs)}</td><td class="num">${fmt(r.exp)}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">ยังไม่มีข้อมูล</td></tr>'}</table></div>
+      <p class="sm mute">หน่วยเป็นกีบ นับตามวันที่ร้านกดรับเงิน ตัวเลขนี้เป็นสรุปของร้าน ก่อนยื่นภาษีให้นักบัญชีตรวจว่าต้องใช้ตัวไหน</p></section>
     <div class="g2"><section class="panel stackv"><h2>รายรับมาจากไหน</h2>${groups(inc, how, o => o.total_lak)}</section><section class="panel stackv"><h2>รายจ่ายมีอะไรบ้าง</h2>${groups(list, e => e.category, e => e.amount_lak)}</section></div>
-    <section class="panel stackv"><h2>รายการรายรับ</h2>${inc.slice(0, 100).map(o => `<div class="row sp"><span><b>${esc(o.no)}</b> · ${esc(o.customer_name || CH[o.channel])}<br><span class="sm mute">${when(o.paid_at)} · ${esc(how(o))}</span></span><b class="num">+${fmt(o.total_cur, o.currency)}</b></div>`).join('') || '<p class="mute">ยังไม่มีรายรับในช่วงนี้</p>'}<p class="sm mute">รายรับเข้ามาเองเมื่อกดรับเงินของออเดอร์ หรือขายหน้าร้าน</p></section>
-    <form class="panel stackv" id="ex"><h2>บันทึกรายจ่าย</h2><div class="g2"><label class="f">วันที่<input type="date" name="spent_on" id="e-d" required value="${today()}"></label><label class="f">หมวด<select name="category" id="e-c">${['ค่าโฆษณา', 'ค่าส่ง', 'ถุงและกล่อง', 'ค่าเช่าร้าน', 'ค่าน้ำไฟเน็ต', 'เงินเดือน', 'อื่น ๆ'].map(x => `<option>${x}</option>`).join('')}</select></label><label class="f">จำนวนเงิน<input type="number" name="amount" id="e-a" min="0.01" step="any" required></label><label class="f">สกุลเงิน<select name="currency" id="e-u">${opts({LAK: 'กีบ', THB: 'บาท', USD: 'ดอลลาร์'})}</select></label><label class="f">จ่ายค่าอะไร<input name="note" id="e-n"></label></div><p class="sm mute">ค่าซื้อสินค้าเข้าร้านไม่ต้องใส่ที่นี่ ระบบคิดเป็นต้นทุนในหน้ายอดขายและกำไรแล้ว จึงไม่รวมในยอดคงเหลือนี้</p><p class="err"></p><div><button class="main">บันทึกรายจ่าย</button></div></form>
+    <section class="panel stackv"><h2>รายการเงินเข้า</h2>${inc.slice(0, 100).map(o => `<div class="row sp"><span><b>${esc(o.no)}</b> · ${esc(o.customer_name || CH[o.channel])}<br><span class="sm mute">${when(o.paid_at)} · ${esc(how(o))}</span></span><b class="num">+${fmt(o.total_cur, o.currency)}</b></div>`).join('') || '<p class="mute">ยังไม่มีรายรับในช่วงนี้</p>'}<p class="sm mute">รายรับเข้ามาเองเมื่อกดรับเงินของออเดอร์ หรือขายหน้าร้าน</p></section>
+    <form class="panel stackv" id="ex"><h2>บันทึกรายจ่าย</h2><div class="g2"><label class="f">วันที่<input type="date" name="spent_on" id="e-d" required value="${today()}"></label><label class="f">หมวด<select name="category" id="e-c">${['ค่าโฆษณา', 'ค่าส่ง', 'ถุงและกล่อง', 'ค่าเช่าร้าน', 'ค่าน้ำไฟเน็ต', 'เงินเดือน', 'อื่น ๆ'].map(x => `<option>${x}</option>`).join('')}</select></label><label class="f">จำนวนเงิน<input type="number" name="amount" id="e-a" min="0.01" step="any" required></label><label class="f">สกุลเงิน<select name="currency" id="e-u">${opts({LAK: 'กีบ', THB: 'บาท', USD: 'ดอลลาร์'})}</select></label><label class="f">จ่ายค่าอะไร<input name="note" id="e-n"></label></div><p class="sm mute">ค่าซื้อสินค้าเข้าร้านไม่ต้องใส่ที่นี่ ระบบหักเป็นต้นทุนสินค้าให้แล้วตอนขายได้</p><p class="err"></p><div><button class="main">บันทึกรายจ่าย</button></div></form>
     <section class="panel stackv"><h2>รายการรายจ่าย</h2>${list.map(e => `<div class="row sp"><span><b>${esc(e.category)}</b><br><span class="sm mute">${esc(e.spent_on)}${e.note ? ' · ' + esc(e.note) : ''}${e.by_name ? ' · ' + esc(e.by_name) : ''}</span></span><span class="num"><b>-${fmt(e.amount, e.currency)}</b> <button class="small danger" data-del="${e.id}">ลบ</button></span></div>`).join('') || '<p class="mute">ยังไม่มีรายจ่ายในช่วงนี้</p>'}</section>`);
+  $$('[data-per]').forEach(b => b.onclick = async () => { A.per = b.dataset.per; const y = scrollY; await viewExpenses(); scrollTo(0, y) });
+  $('#tax').onclick = () => {
+    const out = [['ช่วง', 'ยอดขาย(กีบ)', 'ต้นทุน(กีบ)', 'รายจ่าย(กีบ)', 'รายรับสุทธิ(กีบ)'], ...periods(all, allExp, A.per).map(r => [r.k, r.sales, r.cogs, r.exp, r.net])];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.join(',')).join('\n')], {type: 'text/csv'})); a.download = `income-${A.per}-${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   $$('[data-m]').forEach(b => b.onclick = () => { [A.mf, A.mt] = b.dataset.m.split('|'); viewExpenses() });
   for (const [k, key] of [['from', 'mf'], ['to', 'mt']]) $('#m-' + k).onchange = e => { if (!e.target.value) return; A[key] = e.target.value; if (A.mf > A.mt) A.mf = A.mt = e.target.value; viewExpenses() };
   $('#ex').onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.addExpense({...f, amount: +f.amount})) };
@@ -381,20 +403,24 @@ async function viewExpenses() {
 }
 
 async function viewCustomers() {
-  const list = await api.customers(), vip = c => c.orders >= 3;
-  const vline = v => `<div class="row sp sm"><span>${esc(v.code)} · ${fmt(v.amount_lak)}${v.note ? ' · ' + esc(v.note) : ''}<br><span class="mute">${v.used_no ? 'ใช้แล้ว ' + esc(v.used_no) : !v.active ? 'ยกเลิกแล้ว' : v.expires < today() ? 'หมดอายุ' : 'ใช้ได้ถึง ' + esc(v.expires)}</span></span>${is('owner') && v.active && !v.used_no ? `<button class="small danger" data-vx="${v.id}">ยกเลิก</button>` : ''}</div>`;
+  const [list, types] = await Promise.all([api.customers(), api.voucherTypes()]), vip = c => c.orders >= 3;
+  const vline = v => `<div class="row sp sm"><span>${esc(v.code)} · ${+v.amount_lak ? fmt(v.amount_lak) : 'ของขวัญ'}${v.note ? ' · ' + esc(v.note) : ''}<br><span class="mute">${v.used_no ? 'ใช้แล้ว ' + esc(v.used_no) : !v.active ? 'ยกเลิกแล้ว' : v.expires < today() ? 'หมดอายุ' : 'ใช้ได้ถึง ' + esc(v.expires)}</span></span>${is('owner', 'sales') && v.active && !v.used_no ? `<button class="small danger" data-vx="${v.id}">ยกเลิก</button>` : ''}</div>`;
   page(`<div class="row sp"><h1>ลูกค้า ${list.length} คน</h1><input id="cq" type="search" style="max-width:280px" placeholder="ค้นหาชื่อหรือเบอร์" aria-label="ค้นหา" value="${esc(A.cq || '')}"></div>
     <p class="sm">ลูกค้าประจำ (สั่ง 3 ครั้งขึ้นไป) <b>${list.filter(vip).length}</b> คน · เรียงตามยอดซื้อที่จ่ายแล้ว</p>
-    ${is('owner') ? '<div><button class="small" id="csv">ดาวน์โหลดรายชื่อ (Excel)</button></div>' : ''}<div class="ords" id="cl2"></div>`);
+    ${is('owner') ? '<div><button class="small" id="csv">ดาวน์โหลดรายชื่อ (Excel)</button></div>' : ''}<section class="panel stackv"><h2>บัตรส่วนลดและของขวัญของร้าน</h2>${types.map(v => `<div class="row sp"><span><b>${esc(v.title)}</b><br><span class="sm mute">${+v.amount_lak ? 'ส่วนลด ' + fmt(v.amount_lak) : 'ของขวัญ'} · ใช้ได้ ${v.days} วัน</span></span><button class="small danger" data-vt="${v.id}">ลบ</button></div>`).join('') || '<p class="mute">ยังไม่มีแบบบัตร เพิ่มด้านล่างได้เลย</p>'}
+      <form class="stackv" id="vt"><div class="g2"><label class="f">จะมอบอะไร<input name="title" id="vt-t" required minlength="2" maxlength="120" placeholder="เช่น ส่วนลดลูกค้าประจำ หรือ กระเป๋าฟรี 1 ใบ"></label><label class="f">ส่วนลด (กีบ) ถ้าเป็นของขวัญใส่ 0<input type="number" name="amount" id="vt-a" min="0" step="1000" value="0" required></label><label class="f">ใช้ได้กี่วัน<input type="number" name="days" id="vt-d" min="1" max="730" value="30" required></label></div><p class="err"></p><div><button class="main">+ เพิ่มแบบบัตร</button></div></form></section>
+    <div class="ords" id="cl2"></div>`);
+  $('#vt').onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.addVoucherType(f.title, +f.amount, +f.days)) };
+  $$('[data-vt]').forEach(b => b.onclick = () => confirmDlg('ลบแบบบัตรนี้ (บัตรที่ให้ลูกค้าไปแล้วยังใช้ได้)', () => api.removeVoucherType(+b.dataset.vt)));
   const draw = () => {
     const q = (A.cq || '').toLowerCase();
     $('#cl2').innerHTML = list.filter(c => `${c.name} ${c.phone}`.toLowerCase().includes(q)).slice(0, 200).map(c => `<article class="panel stackv"><div class="row sp"><b>${esc(c.name || '(ไม่มีชื่อ)')}</b>${vip(c) ? '<span class="tag g">ลูกค้าประจำ</span>' : ''}</div>
       <div><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>${c.address ? `<div class="sm mute">${esc(c.address)}</div>` : ''}</div>
       <div class="sm">สั่ง <b>${c.orders}</b> ครั้ง · ${c.pieces} ชิ้น · ซื้อรวม <b>${fmt(c.spent)}</b>${c.last_at ? `<div class="mute">ล่าสุด ${when(c.last_at)}</div>` : ''}</div>
       ${c.vouchers.map(vline).join('')}
-      ${c.id ? (is('owner') ? `<div><button class="small main" data-gift="${c.id}">ให้บัตรกำนัล</button></div>` : '') : '<div class="sm mute">ยังไม่มีบัญชีในเว็บ ให้บัตรกำนัลไม่ได้</div>'}</article>`).join('') || '<p class="empty">ยังไม่มีข้อมูลลูกค้า</p>';
-    $$('[data-gift]').forEach(b => b.onclick = () => giftDlg(list.find(c => c.id === +b.dataset.gift)));
-    $$('[data-vx]').forEach(b => b.onclick = () => confirmDlg('ยกเลิกบัตรกำนัลใบนี้', () => api.cancelVoucher(+b.dataset.vx)));
+      ${c.id ? (is('owner', 'sales') ? `<div><button class="small main" data-gift="${c.id}">ให้บัตรส่วนลด</button></div>` : '') : '<div class="sm mute">ยังไม่มีบัญชีในเว็บ ให้บัตรส่วนลดไม่ได้</div>'}</article>`).join('') || '<p class="empty">ยังไม่มีข้อมูลลูกค้า</p>';
+    $$('[data-gift]').forEach(b => b.onclick = () => giftDlg(list.find(c => c.id === +b.dataset.gift), types));
+    $$('[data-vx]').forEach(b => b.onclick = () => confirmDlg('ยกเลิกบัตรส่วนลดใบนี้', () => api.cancelVoucher(+b.dataset.vx)));
   };
   $('#cq').oninput = e => { A.cq = e.target.value; draw() }; draw();
   if ($('#csv')) $('#csv').onclick = () => {
@@ -403,8 +429,9 @@ async function viewCustomers() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n')], {type: 'text/csv'})); a.download = 'customers.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 }
-function giftDlg(c) {
-  const d = dialog(`${head('บัตรกำนัลให้ ' + c.name)}<form class="stackv" id="gf"><label class="f">มูลค่า (กีบ)<input type="number" name="amount" id="g-a" min="1000" step="1000" required></label><label class="f">ใช้ได้กี่วัน<input type="number" name="days" id="g-d" min="1" max="730" value="30" required></label><label class="f">ข้อความ<input name="note" id="g-n" value="ขอบคุณลูกค้าประจำ"></label><p class="err"></p><button class="main">ให้บัตร</button></form>`, true);
+function giftDlg(c, types = []) {
+  const d = dialog(`${head('บัตรส่วนลดให้ ' + c.name)}<form class="stackv" id="gf">${types.length ? `<label class="f">เลือกแบบบัตร<select id="g-t"><option value="">กำหนดเอง</option>${types.map(v => `<option value="${v.id}">${esc(v.title)}</option>`).join('')}</select></label>` : ''}<label class="f">ส่วนลด (กีบ) ของขวัญใส่ 0<input type="number" name="amount" id="g-a" min="0" step="1000" required></label><label class="f">ใช้ได้กี่วัน<input type="number" name="days" id="g-d" min="1" max="730" value="30" required></label><label class="f">ข้อความ<input name="note" id="g-n" value="ขอบคุณลูกค้าประจำ"></label><p class="err"></p><button class="main">ให้บัตร</button></form>`, true);
+  if ($('#g-t', d)) $('#g-t', d).onchange = e => { const v = types.find(v => v.id === +e.target.value); if (!v) return; $('#g-a', d).value = +v.amount_lak; $('#g-d', d).value = v.days; $('#g-n', d).value = v.title };
   $('#gf', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.giveVoucher(c.id, +f.amount, +f.days, f.note)) };
 }
 

@@ -95,7 +95,7 @@ function payDlg(info, method = 'cod') {
   const qr = imgUrl(SET.qr_url), tr = method === 'transfer';
   const d = dialog(`${head(tm('payTitle'))}<button class="small" id="bk">‹ ${tm('shipTo')}</button>
     <p class="box">${esc(info.name)} · ${esc(info.phone)}<br>${esc(info.address)}<br><b>${esc(chosen?.[1])}</b></p>
-    ${myVouchers.length ? `<label class="f">${tm('voucher')}<select id="vc"><option value="0">${tm('noVoucher')}</option>${myVouchers.map(v => `<option value="${v.id}"${v.id === useVoucher ? ' selected' : ''}>${esc(v.code)} · ${show(v.amount_lak)}</option>`).join('')}</select></label>` : ''}
+    ${myVouchers.length ? `<label class="f">${tm('voucher')}<select id="vc"><option value="0">${tm('noVoucher')}</option>${myVouchers.map(v => `<option value="${v.id}"${v.id === useVoucher ? ' selected' : ''}>${esc(v.code)} · ${+v.amount_lak ? show(v.amount_lak) : esc(v.note)}</option>`).join('')}</select></label>` : ''}
     ${html}<div class="stackv">${[['cod', tm('codT'), `${tm('codD')} · ${tm('codFee')} ${+(SET.cod_pct ?? 3)}%`], ['transfer', tm('trT'), tm('trD')]].map(([k, n, s]) => `<label class="pm${k === method ? ' on' : ''}"><input type="radio" name="pm" value="${k}"${k === method ? ' checked' : ''}><span><b>${n}</b><br><small>${s}</small></span></label>`).join('')}</div>
     <form class="stackv" id="pay">${tr ? `${qr ? `<p><b>${tm('scan')}</b> ${show(all)}</p><img class="qr" src="${qr}" alt="QR">` : `<p class="box">${tm('noQr')}</p>`}${SET.bank_info ? `<div class="box">${esc(SET.bank_info)}</div>` : ''}
       <label class="f">${tm('slip')}<input type="file" id="slip" accept="image/*"${qr ? ' required' : ''}></label>` : ''}<p class="err" role="alert"></p><button class="main">${tm('confirm')} · ${show(all)}</button></form>`, true);
@@ -153,7 +153,7 @@ async function accountDlg(signup = false) {
       <button data-close aria-label="ปิด">×</button></div>
     <section class="buys"><div class="row sp"><h3>${tm('myBuys')}</h3><button class="link" data-view="all">${tm('history')} ›</button></div>
       <div class="bgrid">${Object.entries(BUY).map(([k, [label, path]]) => `<button data-view="${k}">${svg(path)}<span>${tm(k === 'done' ? 'p_rate' : label)}</span>${count(k) ? `<i>${count(k)}</i>` : ''}</button>`).join('')}</div></section>
-    ${gifts.length ? `<section class="buys gifts"><h3>${tm('myGifts')}</h3>${gifts.map(v => `<div class="gift"><b>${show(v.amount_lak)}</b><span>${esc(v.code)}<br><small>${tm('until')} ${esc(v.expires)}${v.note ? ' · ' + esc(v.note) : ''}</small></span></div>`).join('')}<p class="sm mute">${tm('giftHow')}</p></section>` : ''}
+    ${gifts.length ? `<section class="buys gifts"><h3>${tm('myGifts')}</h3>${gifts.map(v => `<div class="gift"><b>${+v.amount_lak ? show(v.amount_lak) : '🎁'}</b><span>${esc(v.code)}<br><small>${tm('until')} ${esc(v.expires)}${v.note ? ' · ' + esc(v.note) : ''}</small></span></div>`).join('')}<p class="sm mute">${tm('giftHow')}</p></section>` : ''}
     <form class="stackv" id="pr" hidden><h3>${tm('shipTo')}</h3><label class="f">${t('name')}<input name="name" id="pr-name" required minlength="2" value="${esc(me.name)}"></label><label class="f">${t('addr')}<textarea name="address" id="pr-address">${esc(me.address)}</textarea></label><p class="err" role="alert"></p><button>${tm('save')}</button></form>
     <button data-go="set">${tm('shipTo')} ›</button><button id="lo">${tm('logout')}</button>`, true);
   d.classList.add('acct');

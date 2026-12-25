@@ -56,19 +56,23 @@ function demoApi() {
         v.active = true; if (qty) move(v.id, 'receive', qty, 'เพิ่มจากหน้าสต็อก') });
     },
     requestCod(oid) { need('owner', 'accountant'); const o = S.orders.find(o => o.id === oid); if (!o || o.pay_status !== 'collected' || o.cod_requested_at) fail('bad_status'); o.cod_requested_at = now() },
+    voucherTypes() { need('owner', 'sales'); return clone(S.vtypes || []) },
+    addVoucherType(title, amount, days) { need('owner', 'sales'); if (!title.trim() || !(amount >= 0) || !(days >= 1)) fail('bad_input'); (S.vtypes ||= []).push({id: id(), title: title.trim(), amount_lak: amount, days}) },
+    removeVoucherType(i) { need('owner', 'sales'); S.vtypes = (S.vtypes || []).filter(v => v.id !== i) },
+    allExpenses: (a, b) => clone(S.expenses.filter(e => e.spent_on >= a && e.spent_on <= b)),
     customers() {
       need('owner', 'sales'); const m = new Map((S.customers || []).map(c => [c.phone, {id: c.id, name: c.name, phone: c.phone, address: c.address}]));
       S.orders.filter(o => o.status !== 'cancelled' && o.phone.length >= 8).forEach(o => { const c = m.get(o.phone) || {id: null, name: o.customer_name, phone: o.phone, address: o.address}; m.set(o.phone, c);
         c.orders = (c.orders || 0) + 1; c.pieces = (c.pieces || 0) + o.items.reduce((a, i) => a + i.qty, 0); c.spent = (c.spent || 0) + (o.pay_status === 'paid' ? o.total_lak : 0); c.last_at = c.last_at > o.created_at ? c.last_at : o.created_at });
       return clone([...m.values()].map(c => ({orders: 0, pieces: 0, spent: 0, ...c, vouchers: (S.vouchers || []).filter(v => v.customer_id === c.id)})).sort((a, b) => b.spent - a.spent || b.orders - a.orders));
     },
-    giveVoucher(cid, amount, days, note) { need('owner'); if (!(amount > 0) || !(days >= 1)) fail('bad_input'); const n = id(); (S.vouchers ||= []).unshift({id: n, code: 'GIFT-' + String(n).padStart(6, '0'), customer_id: cid, amount_lak: amount, note, expires: today(days), active: true, used_no: null}) },
-    cancelVoucher(vid) { need('owner'); const v = S.vouchers.find(v => v.id === vid); if (v && !v.used_no) v.active = false },
+    giveVoucher(cid, amount, days, note) { need('owner', 'sales'); if (!(amount >= 0) || (!amount && !note) || !(days >= 1)) fail('bad_input'); const n = id(); (S.vouchers ||= []).unshift({id: n, code: 'GIFT-' + String(n).padStart(6, '0'), customer_id: cid, amount_lak: amount, note, expires: today(days), active: true, used_no: null}) },
+    cancelVoucher(vid) { need('owner', 'sales'); const v = S.vouchers.find(v => v.id === vid); if (v && !v.used_no) v.active = false },
     myVouchers(t) { const c = who(t); return clone(c ? (S.vouchers || []).filter(v => v.customer_id === c.id && v.active && !v.used_no && v.expires >= today()) : []) },
     async placeOrderVoucher(p, vid) {
       const c = who(p.token), v = c && (S.vouchers || []).find(x => x.id === vid && x.customer_id === c.id && x.active && !x.used_no && x.expires >= today()); if (!v) fail('bad_voucher');
       const made = await A.placeOrder(p), o = S.orders.find(o => o.no === made.no), d = Math.min(v.amount_lak, o.subtotal_lak);
-      o.discount_lak += d; o.total_lak -= d; o.total_cur = conv(o.total_lak, S.settings, o.currency); S.vouchers.find(x => x.id === vid).used_no = o.no; return clone(o);
+      o.discount_lak += d; o.total_lak -= d; o.total_cur = conv(o.total_lak, S.settings, o.currency); if (!v.amount_lak) o.note = `${o.note || ''} [ของขวัญ: ${v.note} · ${v.code}]`.trim(); S.vouchers.find(x => x.id === vid).used_no = o.no; return clone(o);
     },
     placeOrder(p) {
       if (!contact(p) || !['transfer', 'cod'].includes(p.pay_method)) fail('bad_input'); if (p.items.reduce((a, i) => a + i.qty, 0) > 20) fail('too_many');

@@ -47,11 +47,11 @@ const LINE = {
   other: 'M6 14h22v17H6zM4 9h26v5H4zM17 9v22M17 9c-9-9-11 1 0 0 11 1 9-9 0 0'
 };
 const lineIcon = c => `<svg class="li-ic" viewBox="0 0 34 34" aria-hidden="true"><path d="${LINE[c] || LINE.other}"/></svg>`;
-const catPic = c => { const p = PRODS.find(p => p.category === c && imgUrl(p.image_url)); if (p) return picture(p); const x = LOOK.find(x => x.cat === c); return x ? `<img src="${x.img}" alt="">` : lineIcon(c) };
-const lookMini = i => `<button data-look="${i}"><span><img src="${LOOK[i].img}" alt=""></span><b>${tm('ask')}</b></button>`;
+const catPic = c => { const p = PRODS.find(p => p.category === c && imgUrl(p.image_url)); if (p) return picture(p); const x = LOOK.find(x => x.cat === c); return x ? `<img src="${x.img}?v=8" alt="">` : lineIcon(c) };
+const lookMini = i => `<button data-look="${i}"><span><img src="${LOOK[i].img}?v=8" alt=""></span><b>${tm('ask')}</b></button>`;
 function lookDlg(x) {
   const wa = cleanPhone(SET.whatsapp).replace('+', '');
-  dialog(`${head(t(x.cat))}<img class="lookbig" src="${x.img}" alt="">${x.size ? `<p>${t('size')} <b>${esc(x.size)}</b></p>` : ''}<a class="go" href="${esc(x.url)}" target="_blank" rel="noopener">${tm('askPage')}</a>${wa ? `<a class="go alt" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}`, true);
+  dialog(`${head(t(x.cat))}<img class="lookbig" src="${x.img}?v=8" alt="">${x.size ? `<p>${t('size')} <b>${esc(x.size)}</b></p>` : ''}<a class="go" href="${esc(x.url)}" target="_blank" rel="noopener">${tm('askPage')}</a>${wa ? `<a class="go alt" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}`, true);
 }
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 
@@ -67,7 +67,7 @@ function renderShop() {
   const box = (title, list) => list.length ? `<div class="box2"><h2>${title}</h2><div>${list.slice(0, 4).map(mini).join('')}</div></div>` : '';
   $('#app').innerHTML = `${api.demo ? `<div class="demo"><div class="w">โหมดทดลอง: สินค้าและออเดอร์เป็นข้อมูลตัวอย่าง เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีการสั่งซื้อจริง</div></div>` : ''}
   <header class="top"><div class="w">
-    <button class="name" data-act="home"><img src="img/logo.png?v=6" alt="LERD BOR LA Review"></button>
+    <button class="name" data-act="home"><img src="img/logo.png?v=8" alt="LERD BOR LA Review"></button>
     <label class="find"><input id="q" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"><span>${icon('search')}</span></label>
     ${sel('lang', 'ภาษา', [['th', 'ไทย'], ['lo', 'ລາວ'], ['en', 'EN']], lang)}
     ${sel('cur', 'สกุลเงิน', [['LAK', '₭ LAK'], ['THB', '฿ THB'], ['USD', '$ USD']], cur)}
@@ -76,7 +76,7 @@ function renderShop() {
     <button class="ib desk" data-act="cart" aria-label="${t('cart')}">${icon('bag')}<b class="cartN"></b></button>
   </div><nav class="catnav"><div class="w">${['all', ...CATS].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div></nav></header>
   <section class="w"><div class="hero2${picks.length || LOOK.length ? ' has' : ''}"><div class="say"><p>${esc(+s.free_ship_lak ? t('freeOver', show(s.free_ship_lak)) : 'LERD BOR LA Review')}</p><h1>${maxOff ? tm('upTo', maxOff) : tm('hero')}</h1><button data-act="shop">${t('shopNow')}</button></div>
-    ${picks.length || LOOK.length ? `<div class="picks">${picks.length ? picks.map(mini).join('') : [0, 1, 2].map(lookMini).join('')}</div>` : `<img class="gold" src="img/heel.png?v=6" alt="">`}</div></section>
+    ${picks.length || LOOK.length ? `<div class="picks">${picks.length ? picks.map(mini).join('') : [0, 1, 2].map(lookMini).join('')}</div>` : `<img class="gold" src="img/heel.png?v=8" alt="">`}</div></section>
   <nav class="w circles">${CATS.filter(c => c !== 'other').map(c => `<button data-cat="${c}"><span>${catPic(c)}</span>${t(c)}</button>`).join('')}</nav>
   ${PRODS.length ? `<section class="w boxes">${box(tm('deals'), onSale)}${box(tm('latest'), latest)}</section>` : ''}
   <section class="filters" id="list"${PRODS.length ? '' : ' hidden'}><div class="w"><div class="fsel">${sel('sortBy', tm('rec'), ['rec', 'new', 'low', 'high', 'off'].map(k => [k, tm(k)]), sortBy)}${sel('fsize', t('size'), [['', tm('sizes')], ...sizes.map(x => [x, t('size') + ' ' + x])], fsize)}${sel('fcolor', t('color'), [['', tm('colors')], ...colors.map(x => [x, x])], fcolor)}<span class="count" id="count"></span></div></div></section>
@@ -106,7 +106,7 @@ function drawGrid() {
       <div class="buy"><span class="price${off ? ' cut' : ''}">${show(p.price_lak)}${off ? `<s>${show(p.old_price_lak)}</s>` : ''}</span><button class="qa" data-prod="${p.id}" aria-label="${t('add')}"${out ? ' disabled' : ''}>${icon('bag')}</button></div></article>`;
   }).join('') || (!favOnly && !q && LOOK.some(x => cat === 'all' || x.cat === cat) ? '' : `<div class="empty"><p>${favOnly ? tm('noFav') : PRODS.length ? t('none') : tm('soon')}</p>${filtered ? `<button data-act="clear">${tm('clear')}</button>` : ''}</div>`);
   const looks = favOnly || q || fsize || fcolor ? [] : LOOK.map((x, i) => [x, i]).filter(([x]) => cat === 'all' || x.cat === cat);
-  $('#look').innerHTML = looks.length ? `<h2>${tm('look')}</h2><div class="looks">${looks.map(([x, i]) => `<button data-look="${i}"><span><img src="${x.img}" alt="${esc(t(x.cat))}" loading="lazy"></span>${x.size ? `<small>${t('size')} ${esc(x.size)}</small>` : ''}<b>${tm('ask')}</b></button>`).join('')}</div>` : '';
+  $('#look').innerHTML = looks.length ? `<h2>${tm('look')}</h2><div class="looks">${looks.map(([x, i]) => `<button data-look="${i}"><span><img src="${x.img}?v=8" alt="${esc(t(x.cat))}" loading="lazy"></span><small>${x.size ? `${t('size')} ${esc(x.size)}` : '&nbsp;'}</small><b>${tm('ask')}</b></button>`).join('')}</div>` : '';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;

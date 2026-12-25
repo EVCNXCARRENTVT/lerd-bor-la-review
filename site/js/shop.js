@@ -19,9 +19,9 @@ async function loadShop() {
   cart = cart.filter(i => find(i.variant_id)).map(i => ({...i, qty: Math.min(i.qty, find(i.variant_id)[0].stock)})).filter(i => i.qty > 0);
 }
 const M = {
-  th: {new: 'ใหม่', rec: 'แนะนำ', low: 'ราคาต่ำไปสูง', high: 'ราคาสูงไปต่ำ', off: 'ส่วนลดมากสุด', sizes: 'ทุกไซซ์', colors: 'ทุกสี', fav: 'ที่ถูกใจ', home: 'หน้าแรก', noFav: 'ยังไม่มีรุ่นที่กดหัวใจ', clear: 'ล้างตัวกรอง', hero: 'แฟชั่นผู้หญิง<br>ครบจบในร้านเดียว', deals: 'ดีลลดราคา', latest: 'มาใหม่', soon: 'ร้านกำลังเตรียมสินค้า แวะมาใหม่เร็ว ๆ นี้', upTo: 'ลดสูงสุด {n}%', items: '{n} รุ่น'},
-  lo: {new: 'ໃໝ່', rec: 'ແນະນຳ', low: 'ລາຄາຕ່ຳຫາສູງ', high: 'ລາຄາສູງຫາຕ່ຳ', off: 'ສ່ວນຫຼຸດຫຼາຍສຸດ', sizes: 'ທຸກໄຊສ໌', colors: 'ທຸກສີ', fav: 'ທີ່ມັກ', home: 'ໜ້າຫຼັກ', noFav: 'ຍັງບໍ່ມີລຸ້ນທີ່ກົດຫົວໃຈ', clear: 'ລ້າງຕົວກອງ', hero: 'ແຟຊັ່ນແມ່ຍິງ<br>ຄົບໃນຮ້ານດຽວ', deals: 'ດີລຫຼຸດລາຄາ', latest: 'ມາໃໝ່', soon: 'ຮ້ານກຳລັງກຽມສິນຄ້າ ກັບມາເບິ່ງໃໝ່ໄວໆນີ້', upTo: 'ຫຼຸດສູງສຸດ {n}%', items: '{n} ລຸ້ນ'},
-  en: {new: 'New', rec: 'Recommended', low: 'Price: low to high', high: 'Price: high to low', off: 'Biggest discount', sizes: 'All sizes', colors: 'All colours', fav: 'Saved', home: 'Home', noFav: 'Nothing saved yet', clear: 'Clear filters', hero: 'Women’s fashion<br>all in one shop', deals: 'Deals', latest: 'New in', soon: 'We are preparing our products. Check back soon.', upTo: 'Up to {n}% off', items: '{n} styles'}
+  th: {new: 'ใหม่', rec: 'แนะนำ', low: 'ราคาต่ำไปสูง', high: 'ราคาสูงไปต่ำ', off: 'ส่วนลดมากสุด', sizes: 'ทุกไซซ์', colors: 'ทุกสี', fav: 'ที่ถูกใจ', home: 'หน้าแรก', noFav: 'ยังไม่มีรุ่นที่กดหัวใจ', clear: 'ล้างตัวกรอง', look: 'คอลเลกชันจากเพจ', ask: 'สอบถามราคา', askPage: 'สอบถามราคาที่โพสต์ในเพจ', hero: 'แฟชั่นผู้หญิง<br>ครบจบในร้านเดียว', deals: 'ดีลลดราคา', latest: 'มาใหม่', soon: 'ร้านกำลังเตรียมสินค้า แวะมาใหม่เร็ว ๆ นี้', upTo: 'ลดสูงสุด {n}%', items: '{n} รุ่น'},
+  lo: {new: 'ໃໝ່', rec: 'ແນະນຳ', low: 'ລາຄາຕ່ຳຫາສູງ', high: 'ລາຄາສູງຫາຕ່ຳ', off: 'ສ່ວນຫຼຸດຫຼາຍສຸດ', sizes: 'ທຸກໄຊສ໌', colors: 'ທຸກສີ', fav: 'ທີ່ມັກ', home: 'ໜ້າຫຼັກ', noFav: 'ຍັງບໍ່ມີລຸ້ນທີ່ກົດຫົວໃຈ', clear: 'ລ້າງຕົວກອງ', look: 'ຄໍເລັກຊັນຈາກເພຈ', ask: 'ສອບຖາມລາຄາ', askPage: 'ສອບຖາມລາຄາທີ່ໂພສໃນເພຈ', hero: 'ແຟຊັ່ນແມ່ຍິງ<br>ຄົບໃນຮ້ານດຽວ', deals: 'ດີລຫຼຸດລາຄາ', latest: 'ມາໃໝ່', soon: 'ຮ້ານກຳລັງກຽມສິນຄ້າ ກັບມາເບິ່ງໃໝ່ໄວໆນີ້', upTo: 'ຫຼຸດສູງສຸດ {n}%', items: '{n} ລຸ້ນ'},
+  en: {new: 'New', rec: 'Recommended', low: 'Price: low to high', high: 'Price: high to low', off: 'Biggest discount', sizes: 'All sizes', colors: 'All colours', fav: 'Saved', home: 'Home', noFav: 'Nothing saved yet', clear: 'Clear filters', look: 'From our page', ask: 'Ask price', askPage: 'Ask the price on our post', hero: 'Women’s fashion<br>all in one shop', deals: 'Deals', latest: 'New in', soon: 'We are preparing our products. Check back soon.', upTo: 'Up to {n}% off', items: '{n} styles'}
 };
 const tm = (k, n) => (M[lang] || M.th)[k].replace('{n}', n);
 let favs = mem.get('lbl-fav', []), favOnly = false, sortBy = 'rec', fsize = '', fcolor = '';
@@ -47,7 +47,12 @@ const LINE = {
   other: 'M6 14h22v17H6zM4 9h26v5H4zM17 9v22M17 9c-9-9-11 1 0 0 11 1 9-9 0 0'
 };
 const lineIcon = c => `<svg class="li-ic" viewBox="0 0 34 34" aria-hidden="true"><path d="${LINE[c] || LINE.other}"/></svg>`;
-const catPic = c => { const p = PRODS.find(p => p.category === c && imgUrl(p.image_url)); return p ? picture(p) : lineIcon(c) };
+const catPic = c => { const p = PRODS.find(p => p.category === c && imgUrl(p.image_url)); if (p) return picture(p); const x = LOOK.find(x => x.cat === c); return x ? `<img src="${x.img}" alt="">` : lineIcon(c) };
+const lookMini = i => `<button data-look="${i}"><span><img src="${LOOK[i].img}" alt=""></span><b>${tm('ask')}</b></button>`;
+function lookDlg(x) {
+  const wa = cleanPhone(SET.whatsapp).replace('+', '');
+  dialog(`${head(t(x.cat))}<img class="lookbig" src="${x.img}" alt="">${x.size ? `<p>${t('size')} <b>${esc(x.size)}</b></p>` : ''}<a class="go" href="${esc(x.url)}" target="_blank" rel="noopener">${tm('askPage')}</a>${wa ? `<a class="go alt" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}`, true);
+}
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 
 function renderShop() {
@@ -70,12 +75,13 @@ function renderShop() {
     <button class="ib desk" data-act="track" aria-label="${t('track')}" title="${t('track')}">${icon('box')}</button>
     <button class="ib desk" data-act="cart" aria-label="${t('cart')}">${icon('bag')}<b class="cartN"></b></button>
   </div><nav class="catnav"><div class="w">${['all', ...CATS].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div></nav></header>
-  <section class="w"><div class="hero2${picks.length ? ' has' : ''}"><div class="say"><p>${esc(+s.free_ship_lak ? t('freeOver', show(s.free_ship_lak)) : 'LERD BOR LA Review')}</p><h1>${maxOff ? tm('upTo', maxOff) : tm('hero')}</h1><button data-act="shop">${t('shopNow')}</button></div>
-    ${picks.length ? `<div class="picks">${picks.map(mini).join('')}</div>` : `<img class="gold" src="img/heel.png?v=6" alt="">`}</div></section>
+  <section class="w"><div class="hero2${picks.length || LOOK.length ? ' has' : ''}"><div class="say"><p>${esc(+s.free_ship_lak ? t('freeOver', show(s.free_ship_lak)) : 'LERD BOR LA Review')}</p><h1>${maxOff ? tm('upTo', maxOff) : tm('hero')}</h1><button data-act="shop">${t('shopNow')}</button></div>
+    ${picks.length || LOOK.length ? `<div class="picks">${picks.length ? picks.map(mini).join('') : [0, 1, 2].map(lookMini).join('')}</div>` : `<img class="gold" src="img/heel.png?v=6" alt="">`}</div></section>
   <nav class="w circles">${CATS.filter(c => c !== 'other').map(c => `<button data-cat="${c}"><span>${catPic(c)}</span>${t(c)}</button>`).join('')}</nav>
   ${PRODS.length ? `<section class="w boxes">${box(tm('deals'), onSale)}${box(tm('latest'), latest)}</section>` : ''}
   <section class="filters" id="list"${PRODS.length ? '' : ' hidden'}><div class="w"><div class="fsel">${sel('sortBy', tm('rec'), ['rec', 'new', 'low', 'high', 'off'].map(k => [k, tm(k)]), sortBy)}${sel('fsize', t('size'), [['', tm('sizes')], ...sizes.map(x => [x, t('size') + ' ' + x])], fsize)}${sel('fcolor', t('color'), [['', tm('colors')], ...colors.map(x => [x, x])], fcolor)}<span class="count" id="count"></span></div></div></section>
   <main class="w grid" id="grid"></main>
+  <section class="w" id="look"></section>
   <footer class="info"><div class="w g2">
     ${s.phone || wa || /^https:\/\//.test(s.facebook) ? `<div><h2>${t('contact')}</h2><p>${esc(s.phone)}</p>${wa ? `<p><a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ''}${/^https:\/\//.test(s.facebook) ? `<p><a href="${esc(s.facebook)}" target="_blank" rel="noopener">Facebook</a></p>` : ''}</div>` : ''}
     ${s.address ? `<div><h2>${t('where')}</h2><p style="white-space:pre-line">${esc(s.address)}</p></div>` : ''}
@@ -98,16 +104,19 @@ function drawGrid() {
     return `<article class="card"><div class="pic"><button class="open" data-prod="${p.id}" aria-label="${esc(pname(p))}">${picture(p, fcolor && vs.find(v => v.color === fcolor)?.hex)}</button>${out ? `<em class="sold">${t('sold')}</em>` : off ? `<em>-${off}%</em>` : isNew(p) ? `<em class="nw">${tm('new')}</em>` : ''}<button class="heart${fav ? ' on' : ''}" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${tm('fav')}">${icon('heart')}</button></div>
       <p class="nm">${esc(pname(p))}</p><div class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}</div>
       <div class="buy"><span class="price${off ? ' cut' : ''}">${show(p.price_lak)}${off ? `<s>${show(p.old_price_lak)}</s>` : ''}</span><button class="qa" data-prod="${p.id}" aria-label="${t('add')}"${out ? ' disabled' : ''}>${icon('bag')}</button></div></article>`;
-  }).join('') || `<div class="empty"><p>${favOnly ? tm('noFav') : PRODS.length ? t('none') : tm('soon')}</p>${filtered ? `<button data-act="clear">${tm('clear')}</button>` : ''}</div>`;
+  }).join('') || (!favOnly && !q && LOOK.some(x => cat === 'all' || x.cat === cat) ? '' : `<div class="empty"><p>${favOnly ? tm('noFav') : PRODS.length ? t('none') : tm('soon')}</p>${filtered ? `<button data-act="clear">${tm('clear')}</button>` : ''}</div>`);
+  const looks = favOnly || q || fsize || fcolor ? [] : LOOK.map((x, i) => [x, i]).filter(([x]) => cat === 'all' || x.cat === cat);
+  $('#look').innerHTML = looks.length ? `<h2>${tm('look')}</h2><div class="looks">${looks.map(([x, i]) => `<button data-look="${i}"><span><img src="${x.img}" alt="${esc(t(x.cat))}" loading="lazy"></span>${x.size ? `<small>${t('size')} ${esc(x.size)}</small>` : ''}<b>${tm('ask')}</b></button>`).join('')}</div>` : '';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const {fav, act} = b.dataset;
-  if (fav) { const id = +fav, on = !favs.includes(id); favs = on ? [...favs, id] : favs.filter(x => x !== id); mem.set('lbl-fav', favs); if (favOnly) drawGrid(); else { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) } }
-  else if (act === 'favs') { favOnly = !favOnly; drawGrid(); $('#list').scrollIntoView({behavior: 'smooth'}) }
+  const {fav, act, look} = b.dataset;
+  if (look) lookDlg(LOOK[+look]);
+  else if (fav) { const id = +fav, on = !favs.includes(id); favs = on ? [...favs, id] : favs.filter(x => x !== id); mem.set('lbl-fav', favs); if (favOnly) drawGrid(); else { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) } }
+  else if (act === 'favs') { favOnly = !favOnly; drawGrid(); $(PRODS.length ? '#list' : '#look').scrollIntoView({behavior: 'smooth'}) }
   else if (act === 'top') { favOnly = false; drawGrid(); scrollTo({top: 0, behavior: 'smooth'}) }
   else if (act === 'clear') { favOnly = false; query = fsize = fcolor = ''; cat = 'all'; renderShop() }
-  else if (b.closest('.circles, .catnav, .hero2') && b.dataset.cat) $('#list').scrollIntoView({behavior: 'smooth'});
+  else if (b.closest('.circles, .catnav, .hero2') && b.dataset.cat) $(PRODS.length ? '#list' : '#look').scrollIntoView({behavior: 'smooth'});
 });
 document.addEventListener('change', e => {
   const {id, value} = e.target;

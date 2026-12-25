@@ -1,5 +1,5 @@
 import {chromium} from 'playwright-core'; import http from 'http'; import fs from 'fs'; import assert from 'assert';
-const root=new URL('../site',import.meta.url).pathname, types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png'};
+const root=new URL('../site',import.meta.url).pathname, types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css',png:'image/png',jpg:'image/jpeg'};
 const srv=http.createServer((q,r)=>{let p=q.url.split('?')[0];if(p==='/')p='/index.html';fs.readFile(root+p,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':types[p.split('.').pop()]});r.end(d)})}).listen(8765);
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
 const pg=await b.newPage({viewport:{width:1280,height:850}}); const errs=[];

@@ -69,6 +69,11 @@ async function checkoutDlg() {
   f.oninput = () => { const {name, phone, address} = formData(f); draft = {name, phone, address}; mem.set('lbl-who', draft) };
   f.onsubmit = e => { e.preventDefault(); payDlg(formData(f)) };
 }
+// ชื่อไฟล์สลิปมาจากเนื้อไฟล์ รูปเดียวกันส่งซ้ำจะได้ชื่อเดิม หลังบ้านจึงเตือนได้
+async function slipName(file) {
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 36)}.jpg`;
+}
 function payDlg(info, method = 'cod') {
   const {rows, html, all} = totals(); if (!rows.length) return cartDlg();
   const qr = imgUrl(SET.qr_url), tr = method === 'transfer';
@@ -82,7 +87,7 @@ function payDlg(info, method = 'cod') {
   $('#pay', d).onsubmit = e => {
     e.preventDefault(); const file = $('#slip', d)?.files[0];
     busy(e.submitter, async () => {
-      const slip = file ? await api.uploadSlip(await shrink(file)) : '';
+      const slip = file ? await api.uploadSlip(await shrink(file), await slipName(file)) : '';
       const o = await api.placeOrder({...info, pay_method: method, slip, currency: cur, token: tok(), items: rows.map(r => ({variant_id: r.variant_id, qty: r.qty}))});
       cart = []; saveCart(); await loadShop(); renderShop();
       doneDlg(o, !!slip);

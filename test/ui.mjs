@@ -17,6 +17,8 @@ const role=async r=>{await pg.selectOption('#demoRole',r);await ok()};
 await pg.goto(U+'#admin'); await pg.waitForSelector('.ord'); await shot('4-orders');
 const card=()=>pg.locator('.ord',{hasText:no});
 await card().locator('[data-slip]').click(); await pg.waitForSelector('#dlg img.qr'); await pg.click('#dlg [data-close]');
+await pg.goto(U); await pg.waitForSelector('.card'); await pg.click('.card >> nth=1 >> .open'); await pg.click('#dlg [data-s]:not([disabled]) >> nth=0'); await pg.click('#buyBtn'); await pg.fill('#co-name','Dup'); await pg.fill('#co-phone','02077778888'); await pg.fill('#co-address','Vientiane two'); await pg.click('#co button.main'); await pg.click('[value=transfer]'); await pg.setInputFiles('#slip',new URL('../site/look/9.jpg',import.meta.url).pathname); await pg.click('#pay button.main'); await pg.waitForSelector('text=สั่งซื้อสำเร็จ'); await pg.click('#dlg [data-close]');
+await pg.goto(U+'#admin'); await pg.waitForSelector('.ord'); await card().locator('[data-slip]').click(); await pg.waitForSelector('text=สลิปรูปนี้ซ้ำกับออเดอร์'); await shot('4b-twin'); await pg.click('#dlg [data-close]');
 await card().locator('[data-do=confirmed]').click(); await ok();
 await role('stock'); await card().locator('[data-do=packed]').click(); await ok();
 await card().locator('[data-do=ship]').click(); await pg.selectOption('#sf-d','u-driver'); await pg.click('#sf button.main'); await ok();

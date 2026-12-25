@@ -35,7 +35,10 @@ function liveApi(cfg) {
     expenses: async (a, b) => un(await sb.from('expenses').select('*').gte('spent_on', a).lte('spent_on', b).order('spent_on', {ascending: false}).limit(500)),
     addExpense: p => rpc('add_expense', {p}), delExpense: id => rpc('delete_expense', {p_id: id}),
     saveSettings: p => rpc('save_settings', {p}), setQr: url => rpc('set_payment_qr', {p_url: url}),
-    async uploadSlip(blob) { const path = crypto.randomUUID() + '.jpg'; un(await sb.storage.from('slips').upload(path, blob, {contentType: 'image/jpeg'})); return path },
+    async uploadSlip(blob, path) {
+      const {error} = await sb.storage.from('slips').upload(path, blob, {contentType: 'image/jpeg'});
+      if (error && !/exists|duplicate/i.test(error.message)) throw error; return path
+    },
     slipUrl: async path => un(await sb.storage.from('slips').createSignedUrl(path, 300)).signedUrl,
     staff: async () => un(await sb.from('staff').select('*').order('created_at')), setStaff: (u, n, r) => rpc('set_staff', {p_user: u, p_name: n, p_role: r}),
     async upload(blob) {

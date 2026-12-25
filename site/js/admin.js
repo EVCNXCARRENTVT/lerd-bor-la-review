@@ -70,7 +70,7 @@ function orderCard(o) {
     <div class="sm">${o.items.map(i => `<div>${esc(i.name)} · ${esc(i.color)} · ${esc(i.size)} × ${i.qty}</div>`).join('')}</div>
     <div class="row sp"><span class="price num">${fmt(o.total_cur, o.currency)}</span>${o.currency !== 'LAK' ? `<span class="sm mute">${fmt(o.total_lak)}</span>` : ''}</div>
     ${o.courier || o.tracking ? `<div class="sm">ส่งโดย ${esc([o.courier, o.tracking].filter(Boolean).join(' · '))}</div>` : ''}
-    ${o.slip_path ? `<div class="row"><button class="small" data-slip="${esc(o.slip_path)}">ดูสลิปโอนเงิน</button></div>` : ''}
+    ${o.slip_path ? `<div class="row"><button class="small" data-slip="${esc(o.slip_path)}" data-twin="${esc(slipTwins(o, A.orders || []).join(', '))}">ตรวจสลิปโอนเงิน</button>${slipTwins(o, A.orders || []).length ? '<span class="tag p">สลิปซ้ำ</span>' : ''}</div>` : ''}
     ${btns.length ? `<div class="row">${btns.map(([k, n, c]) => `<button class="small ${c}" data-o="${o.id}" data-do="${k}">${n}</button>`).join('')}</div>` : ''}</article>`;
 }
 function bindOrders(list) {
@@ -93,12 +93,18 @@ async function shipDlg(o) {
     <label class="f">บริษัทขนส่ง<input name="courier" id="sf-c" value="${esc(o.courier)}"></label><label class="f">เลขพัสดุ<input name="tracking" id="sf-t" value="${esc(o.tracking)}"></label><p class="err"></p><button class="main">บันทึกการส่ง</button></form>`, true);
   $('#sf', d).onsubmit = e => { e.preventDefault(); act(e.submitter, () => api.setStatus(o.id, 'shipping', formData(e.target))) };
 }
+// ออเดอร์อื่นที่ส่งรูปสลิปไฟล์เดียวกัน
+const slipTwins = (o, all) => o.slip_path ? all.filter(x => x.id !== o.id && x.slip_path === o.slip_path).map(x => x.no) : [];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-slip]'); if (!b) return;
-  busy(b, async () => { const u = await api.slipUrl(b.dataset.slip); dialog(`${head('สลิปโอนเงิน')}<img class="qr" src="${imgUrl(u)}" alt="สลิป"><p class="sm mute">ตรวจยอดในบัญชีธนาคารให้ตรงก่อนกด "รับเงินแล้ว"</p>`, true) });
+  busy(b, async () => {
+    const u = await api.slipUrl(b.dataset.slip);
+    dialog(`${head('ตรวจสลิปโอนเงิน')}${b.dataset.twin ? `<p class="err"><b>ระวัง: สลิปรูปนี้ซ้ำกับออเดอร์ ${esc(b.dataset.twin)}</b></p>` : ''}<img class="qr" src="${imgUrl(u)}" alt="สลิป">
+      <div class="box sm"><b>ก่อนกด "รับเงินแล้ว"</b><br>1. เปิดแอปธนาคารของร้าน ต้องมีเงินเข้าจริง ยอดและเวลาตรงกับสลิป<br>2. สลิป BCEL One: ใช้แอป BCEL OneProof สแกน QR บนสลิป<br>3. รูปสลิปอย่างเดียวยืนยันไม่ได้ว่าเงินเข้าแล้ว</div>`, true);
+  });
 });
 async function viewOrders() {
-  const list = await api.orders(); A.filter ||= 'open';
+  const list = A.orders = await api.orders(); A.filter ||= 'open';
   const F = {open: ['ต้องจัดการ', o => !['delivered', 'cancelled'].includes(o.status)], money: ['รอรับเงิน', o => o.status !== 'cancelled' && ['unpaid', 'collected'].includes(o.pay_status)], delivered: ['ส่งแล้ว', o => o.status === 'delivered'], cancelled: ['ยกเลิก', o => o.status === 'cancelled'], all: ['ทั้งหมด', () => true]};
   const shown = list.filter(F[A.filter][1]);
   page(`<div class="row sp"><h1>ออเดอร์</h1><button class="small" data-act="reload">โหลดใหม่</button></div><div class="chips">${Object.entries(F).map(([k, [n, f]]) => `<button class="${k === A.filter ? 'on' : ''}" data-f="${k}">${n} ${list.filter(f).length}</button>`).join('')}</div>
@@ -107,7 +113,7 @@ async function viewOrders() {
   bindOrders(list);
 }
 async function viewJobs() {
-  const list = await api.orders(), todo = list.filter(o => o.status === 'shipping'), done = list.filter(o => o.status === 'delivered').slice(0, 20);
+  const list = A.orders = await api.orders(), todo = list.filter(o => o.status === 'shipping'), done = list.filter(o => o.status === 'delivered').slice(0, 20);
   page(`<div class="row sp"><h1>งานส่งของ ${todo.length} งาน</h1><button class="small" data-act="reload">โหลดใหม่</button></div><div class="ords">${todo.map(orderCard).join('') || '<p class="empty">ยังไม่มีงานส่ง</p>'}</div>${done.length ? `<h2>ส่งแล้วล่าสุด</h2><div class="ords">${done.map(orderCard).join('')}</div>` : ''}`);
   bindOrders(list);
 }

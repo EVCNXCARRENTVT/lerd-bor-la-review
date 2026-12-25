@@ -6,7 +6,7 @@ const L = {
 };
 let lang = mem.get('lbl-lang', 'th'), cur = mem.get('lbl-cur', 'LAK'), cart = mem.get('lbl-cart', []), cat = 'all', query = '', SET, PRODS = [];
 const t = (k, n) => (L[lang]?.[k] ?? L.th[k] ?? k).replace('{n}', n);
-const shopErr = e => { const m = String(e?.message); return m.includes('out_of_stock') ? t('out') + (m.split('out_of_stock:')[1] || '') : m.includes('too_many') ? t('many') : t('fail') };
+const shopErr = e => { const m = String(e?.message); const k = ['phone_used', 'bad_login', 'locked'].find(k => m.includes(k)); if (k) return tm(k); return m.includes('out_of_stock') ? t('out') + (m.split('out_of_stock:')[1] || '') : m.includes('too_many') ? t('many') : t('fail') };
 const pname = p => lang === 'lo' && p.name_lo ? p.name_lo : p.name;
 const live = p => p.variants.filter(v => v.active);
 const find = vid => { for (const p of PRODS) { const v = live(p).find(v => v.id === vid); if (v) return [v, p] } return null };
@@ -28,7 +28,7 @@ let favs = mem.get('lbl-fav', []), favOnly = false, sortBy = 'rec', fsize = '', 
 const offPct = p => p.old_price_lak ? Math.round((1 - p.price_lak / p.old_price_lak) * 100) : 0;
 const isNew = p => p.created_at && Date.now() - new Date(p.created_at) < 14 * 864e5;
 const ICON = {
-  heart: 'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 15 12 20Z', bag: 'M5 8h14l-1 12H6L5 8Zm4 2V6a3 3 0 0 1 6 0v4', box: 'M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0l9 4 9-4m-9 4v10', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4v-9Z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12l4 4'
+  heart: 'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 15 12 20Z', bag: 'M5 8h14l-1 12H6L5 8Zm4 2V6a3 3 0 0 1 6 0v4', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 20c1-4 4-6 8-6s7 2 8 6', box: 'M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0l9 4 9-4m-9 4v10', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4v-9Z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12l4 4'
 };
 const TINT = {heels: '#e0145c', sandals: '#c9962f', flats: '#b9826a', sneakers: '#f0508a', boots: '#80523a', wedges: '#c3172c', dress: '#e0145c', tops: '#b80d49', bottoms: '#3b4a66', bags: '#a8242f', accessories: '#c9962f', beauty: '#f0508a', other: '#6d625c'};
 const LINE = {
@@ -50,11 +50,6 @@ const lineIcon = c => `<svg class="li-ic" viewBox="0 0 34 34" aria-hidden="true"
 const catPic = c => { const p = PRODS.find(p => p.category === c && imgUrl(p.image_url)); if (p) return picture(p); return lineIcon(c) };
 const priced = p => +p.price_lak > 0;
 const priceTag = p => priced(p) ? show(p.price_lak) : tm('ask');
-function askDlg(p) {
-  const x = LOOK.find(x => x.img === p.image_url), url = x?.url || (/^https:\/\//.test(SET.facebook) ? SET.facebook : ''), wa = cleanPhone(SET.whatsapp).replace('+', '');
-  const sizes = uniq(live(p).map(v => v.size)).sort(sizeSort).join(', ');
-  dialog(`${head(pname(p))}<div class="lookbig">${picture(p)}</div><p class="mute sm">${esc(p.code)}</p>${sizes ? `<p>${t('size')} <b>${esc(sizes)}</b></p>` : ''}${url ? `<a class="go" href="${esc(url)}" target="_blank" rel="noopener">${tm('askPage')}</a>` : ''}${wa ? `<a class="go alt" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}`, true);
-}
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 
 function renderShop() {
@@ -74,7 +69,7 @@ function renderShop() {
     ${sel('lang', 'ภาษา', [['th', 'ไทย'], ['lo', 'ລາວ'], ['en', 'EN']], lang)}
     ${sel('cur', 'สกุลเงิน', [['LAK', '₭ LAK'], ['THB', '฿ THB'], ['USD', '$ USD']], cur)}
     <button class="ib desk" data-act="favs" aria-label="${tm('fav')}">${icon('heart')}</button>
-    <button class="ib desk" data-act="track" aria-label="${t('track')}" title="${t('track')}">${icon('box')}</button>
+    <button class="ib desk" data-act="account" aria-label="${tm('account')}" title="${tm('account')}">${icon('user')}</button>
     <button class="ib desk" data-act="cart" aria-label="${t('cart')}">${icon('bag')}<b class="cartN"></b></button>
   </div><nav class="catnav"><div class="w">${['all', ...CATS].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div></nav></header>
   <section class="w"><div class="hero2${picks.length ? ' has' : ''}"><div class="say"><p>${esc(+s.free_ship_lak ? t('freeOver', show(s.free_ship_lak)) : 'LERD BOR LA Review')}</p><h1>${maxOff ? tm('upTo', maxOff) : tm('hero')}</h1><button data-act="shop">${t('shopNow')}</button></div>
@@ -88,7 +83,7 @@ function renderShop() {
     ${s.address ? `<div><h2>${t('where')}</h2><p style="white-space:pre-line">${esc(s.address)}</p></div>` : ''}
     <div><h2>${t('delivery')}</h2><p>${t('ship')} ${show(s.shipping_lak)}</p>${+s.free_ship_lak ? `<p>${t('freeOver', show(s.free_ship_lak))}</p>` : ''}</div>
   </div></footer>
-  <nav class="dock"><button data-act="top">${icon('home')}${tm('home')}</button><button data-act="favs">${icon('heart')}${tm('fav')}</button><button data-act="track">${icon('box')}${t('track')}</button><button data-act="cart">${icon('bag')}${t('cart')}<b class="cartN"></b></button></nav>`;
+  <nav class="dock"><button data-act="top">${icon('home')}${tm('home')}</button><button data-act="favs">${icon('heart')}${tm('fav')}</button><button data-act="account">${icon('user')}${tm('account')}</button><button data-act="cart">${icon('bag')}${t('cart')}<b class="cartN"></b></button></nav>`;
   drawGrid(); saveCart();
 }
 function drawGrid() {
@@ -103,7 +98,7 @@ function drawGrid() {
   $('#grid').innerHTML = list.map(p => {
     const vs = live(p), out = priced(p) && !vs.some(v => v.stock > 0), dots = uniq(vs.filter(v => v.color !== 'ตามรูป').map(v => hex(v.hex))), off = offPct(p), fav = favs.includes(p.id);
     return `<article class="card"><div class="pic"><button class="open" data-prod="${p.id}" aria-label="${esc(pname(p))}">${picture(p, fcolor && vs.find(v => v.color === fcolor)?.hex)}</button>${out ? `<em class="sold">${t('sold')}</em>` : off ? `<em>-${off}%</em>` : isNew(p) ? `<em class="nw">${tm('new')}</em>` : ''}<button class="heart${fav ? ' on' : ''}" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${tm('fav')}">${icon('heart')}</button></div>
-      <p class="nm">${esc(pname(p))}</p><div class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}</div>
+      <p class="nm">${esc(pname(p))}</p><div class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}${rated(p).length ? `<span class="sm">★ ${avg(rated(p)).toFixed(1)} (${rated(p).length})</span>` : ''}</div>
       <div class="buy"><span class="price${off ? ' cut' : ''}">${priceTag(p)}${off ? `<s>${show(p.old_price_lak)}</s>` : ''}</span><button class="qa" data-prod="${p.id}" aria-label="${t('add')}"${out ? ' disabled' : ''}>${icon('bag')}</button></div></article>`;
   }).join('') || `<div class="empty"><p>${favOnly ? tm('noFav') : PRODS.length ? t('none') : tm('soon')}</p>${filtered ? `<button data-act="clear">${tm('clear')}</button>` : ''}</div>`;
 }
@@ -121,63 +116,3 @@ document.addEventListener('change', e => {
   if (id === 'sortBy') sortBy = value; else if (id === 'fsize') fsize = value; else if (id === 'fcolor') fcolor = value; else return;
   drawGrid();
 });
-function productDlg(p, color, size) {
-  if (!priced(p)) return askDlg(p);
-  const vs = live(p), colors = uniq(vs.map(v => v.color));
-  color ||= (vs.find(v => v.stock > 0) || vs[0])?.color;
-  const mine = vs.filter(v => v.color === color).sort((a, b) => sizeSort(a.size, b.size)), v = mine.find(v => v.size === size);
-  const d = dialog(`${head(pname(p))}<div class="pd"><div class="pic">${picture(p, mine[0]?.hex)}</div><div class="stackv">
-    <p class="price">${show(p.price_lak)}${p.old_price_lak ? `<s>${show(p.old_price_lak)}</s>` : ''}</p><p class="mute sm">${esc(p.code)}${p.description ? ' · ' + esc(p.description) : ''}</p>
-    <div class="stackv"><span>${t('color')}: <b>${esc(color)}</b></span><div class="opt">${colors.map(c => `<button data-c="${esc(c)}" class="${c === color ? 'on' : ''}" aria-pressed="${c === color}"><i style="background:${hex(vs.find(v => v.color === c).hex)}"></i>${esc(c)}</button>`).join('')}</div></div>
-    <div class="stackv"><span>${t('size')}</span><div class="opt">${mine.map(m => `<button data-s="${esc(m.size)}" class="${m === v ? 'on' : ''}" aria-pressed="${m === v}"${m.stock ? '' : ' disabled'}>${esc(m.size)}</button>`).join('')}</div>
-    <span class="sm mute">${v ? (v.stock <= +SET.low_stock ? t('left', v.stock) : '&nbsp;') : t('pick')}</span></div>
-    <button class="main" id="addBtn"${v ? '' : ' disabled'}>${t('add')}</button></div></div>`);
-  $$('[data-c]', d).forEach(b => b.onclick = () => productDlg(p, b.dataset.c, size));
-  $$('[data-s]', d).forEach(b => b.onclick = () => productDlg(p, color, b.dataset.s));
-  $('#addBtn').onclick = () => {
-    const i = cart.find(i => i.variant_id === v.id); if (i) i.qty = Math.min(i.qty + 1, v.stock); else cart.push({variant_id: v.id, qty: 1});
-    saveCart(); closeDlg(); toast(t('added'));
-  };
-}
-let draft = mem.get('lbl-who', {});
-function cartDlg() {
-  if (!cart.length) return dialog(head(t('cart')) + `<p class="empty">${t('empty')}</p>`, true);
-  const rows = cart.map(i => ({...i, x: find(i.variant_id)}));
-  const sub = rows.reduce((a, r) => a + r.qty * r.x[1].price_lak, 0), ship = +SET.free_ship_lak && sub >= +SET.free_ship_lak ? 0 : +SET.shipping_lak;
-  const d = dialog(`${head(t('cart'))}<div>${rows.map(({x: [v, p], qty}) => `<div class="li"><span class="pic">${picture(p, v.hex)}</span><div><b>${esc(pname(p))}</b><div class="sm mute">${esc(v.color)} · ${t('size')} ${esc(v.size)} · ${show(p.price_lak)}</div></div><div class="qty"><button data-q="-1" data-v="${v.id}" aria-label="ลด">−</button><b>${qty}</b><button data-q="1" data-v="${v.id}" aria-label="เพิ่ม"${qty >= v.stock ? ' disabled' : ''}>+</button></div></div>`).join('')}</div>
-    <div class="sum num"><span>${t('sub')}</span><span>${show(sub)}</span><span>${t('ship')}</span><span>${ship ? show(ship) : t('free')}</span><span class="t">${t('total')}</span><span class="t">${show(sub + ship)}</span></div>
-    <form class="stackv" id="co">
-      <label class="f">${t('name')}<input name="name" id="co-name" required minlength="2" autocomplete="name" value="${esc(draft.name)}"></label>
-      <label class="f">${t('phone')}<input name="phone" id="co-phone" required type="tel" autocomplete="tel" pattern="[0-9+ \\-]{8,}" value="${esc(draft.phone)}"></label>
-      <label class="f">${t('addr')}<textarea name="address" id="co-address" required minlength="5">${esc(draft.address)}</textarea></label>
-      <label class="f">${t('note')}<input name="note" id="co-note"></label>
-      <label class="f">${t('pay')}<select name="pay_method" id="co-pay"><option value="transfer">${t('transfer')}</option><option value="cod">${t('cod')}</option></select></label>
-      <p class="err" role="alert"></p><button class="main">${t('order')} · ${show(sub + ship)}</button></form>`, true);
-  $$('[data-q]', d).forEach(b => b.onclick = () => { const i = cart.find(i => i.variant_id === +b.dataset.v); i.qty += +b.dataset.q; cart = cart.filter(i => i.qty > 0); saveCart(); cartDlg() });
-  const f = $('#co');
-  f.oninput = () => { const {name, phone, address} = formData(f); draft = {name, phone, address}; mem.set('lbl-who', draft) };
-  f.onsubmit = e => {
-    e.preventDefault();
-    busy(e.submitter, async () => {
-      const o = await api.placeOrder({...formData(f), currency: cur, items: cart.map(i => ({variant_id: i.variant_id, qty: i.qty}))});
-      cart = []; saveCart(); await loadShop(); renderShop();
-      doneDlg(o);
-    }, shopErr);
-  };
-}
-function doneDlg(o) {
-  const d = dialog(`${head(t('done'))}<p>${t('yourNo')}</p><p style="font-size:40px;font-weight:700;color:var(--pink)">${esc(o.no)}</p><p class="price">${t('total')} ${fmt(o.total_cur, o.currency)}</p>
-    ${o.pay_method === 'transfer' ? `<p>${t('bank')}</p>${SET.bank_info ? `<div class="box">${esc(SET.bank_info)}</div>` : ''}` : `<p>${t('call')}</p>`}<p class="mute sm">${t('keep')}</p><button id="cp">${t('copy')}</button>`, true);
-  $('#cp', d).onclick = () => navigator.clipboard?.writeText(o.no).then(() => toast(t('copied')), () => {});
-}
-function trackDlg() {
-  const d = dialog(`${head(t('track'))}<form class="stackv" id="tk"><label class="f">${t('orderNo')}<input name="no" id="tk-no" required placeholder="LB1001"></label><label class="f">${t('phone')}<input name="phone" id="tk-phone" type="tel" required value="${esc(draft.phone)}"></label><button class="main">${t('check')}</button></form><div id="tkr" class="stackv" aria-live="polite"></div>`, true);
-  $('#tk', d).onsubmit = e => {
-    e.preventDefault(); const {no, phone} = formData(e.target);
-    busy(e.submitter, async () => {
-      const o = await api.track(no, phone), steps = ['new', 'confirmed', 'packed', 'shipping', 'delivered'];
-      $('#tkr').innerHTML = !o ? `<p class="err">${t('notFound')}</p>` : `${o.status === 'cancelled' ? `<p class="err">${t('st_cancelled')}</p>` : `<div class="steps">${steps.map((s, i) => `<span class="${i <= steps.indexOf(o.status) ? 'd' : ''}">${t('st_' + s)}</span>`).join('')}</div>`}
-        <div>${o.items.map(i => `<p>${esc(i.name)} · ${esc(i.color)} · ${t('size')} ${esc(i.size)} × ${i.qty}</p>`).join('')}</div><p class="price">${fmt(o.total_cur, o.currency)}</p>${o.courier || o.tracking ? `<p class="box">${esc([o.courier, o.tracking].filter(Boolean).join(' · '))}</p>` : ''}`;
-    }, shopErr);
-  };
-}

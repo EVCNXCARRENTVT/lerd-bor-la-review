@@ -18,6 +18,7 @@ document.addEventListener('click', async e => {
   else if (tab) location.hash = 'admin-' + tab;
   else if (a === 'cart') cartDlg();
   else if (a === 'track') trackDlg();
+  else if (a === 'account') accountDlg();
   else if (a === 'shop') $('#list').scrollIntoView({behavior: 'smooth'});
   else if (a === 'home') location.hash = '';
   else if (a === 'staff') location.hash = 'admin';

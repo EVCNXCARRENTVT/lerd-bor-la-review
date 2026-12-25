@@ -19,6 +19,8 @@ function demoApi() {
   }
   const contact = p => (p.name || '').trim().length >= 2 && cleanPhone(p.phone).length >= 8 && (p.address || '').trim().length >= 5;
   const clone = x => JSON.parse(JSON.stringify(x));
+  // บัญชีลูกค้าในโหมดทดลองเก็บรหัสแบบธรรมดาในเครื่องตัวเองเท่านั้น
+  const who = t => (S.customers || []).find(c => t && c.token === t), enter = c => ({token: c.token = 'd' + Math.random().toString(36).slice(2)});
 
   function seed() {
     S = {seq: 0, no: 1000, role: 'owner', products: [], orders: [], moves: [], expenses: [], costs: {},
@@ -49,8 +51,29 @@ function demoApi() {
       if (!contact(p) || !['transfer', 'cod'].includes(p.pay_method)) fail('bad_input'); if (p.items.reduce((a, i) => a + i.qty, 0) > 20) fail('too_many');
       if (S.orders.filter(o => o.phone === cleanPhone(p.phone) && o.status === 'new' && o.channel === 'web').length >= 5) fail('too_many');
       const sub = p.items.reduce((a, i) => a + i.qty * (V(i.variant_id)[1]?.price_lak || 0), 0), s = S.settings;
-      return clone(make(p, 'web', 'new', 0, s.free_ship_lak > 0 && sub >= s.free_ship_lak ? 0 : s.shipping_lak, ''));
+      const o = make(p, 'web', 'new', 0, s.free_ship_lak > 0 && sub >= s.free_ship_lak ? 0 : s.shipping_lak, ''), c = who(p.token);
+      if (c) { o.customer_id = c.id; c.address = o.address }
+      return clone(o);
     },
+    register(name, ph, pin) {
+      ph = cleanPhone(ph); if (name.trim().length < 2 || ph.length < 8 || pin.length < 6) fail('bad_input'); S.customers ||= [];
+      if (S.customers.some(c => c.phone === ph)) return {error: 'phone_used'};
+      const c = {id: id(), name: name.trim(), phone: ph, pin, address: ''}; S.customers.push(c); return enter(c);
+    },
+    login(ph, pin) { const c = (S.customers || []).find(c => c.phone === cleanPhone(ph) && c.pin === pin); return c ? enter(c) : {error: 'bad_login'} },
+    account(t) {
+      const c = who(t); if (!c) return null;
+      return clone({name: c.name, phone: c.phone, address: c.address, orders: S.orders.filter(o => o.customer_id === c.id).map(o => ({...o, items: o.items.map(i => { const pid = V(i.variant_id)[1]?.id; return {...i, product_id: pid, reviewed: (V(i.variant_id)[1]?.reviews || []).some(r => r.order_id === o.id)} })}))});
+    },
+    saveAccount(t, name, address) { const c = who(t); if (!c) fail('login_again'); Object.assign(c, {name, address}) },
+    logout(t) { const c = who(t); if (c) delete c.token },
+    addReview(p) {
+      const o = S.orders.find(o => o.no === p.no && o.phone === cleanPhone(p.phone)), pr = S.products.find(x => x.id === p.product_id);
+      if (!o || o.status !== 'delivered' || !pr) fail('not_buyer'); (pr.reviews ||= []).unshift({id: id(), order_id: o.id, name: p.name, rating: p.rating, body: p.body, visible: true, created_at: now()});
+    },
+    setReview(rid, v) { need('owner', 'sales'); S.products.forEach(p => (p.reviews || []).forEach(r => { if (r.id === rid) r.visible = v })) },
+    setImages(pid, images) { need('owner', 'sales'); S.products.find(p => p.id === pid).images = images },
+    setPin(ph, pin) { need('owner', 'sales'); const c = (S.customers || []).find(c => c.phone === cleanPhone(ph)); if (!c) fail('not_found'); Object.assign(c, {pin, token: ''}) },
     track: (no, ph) => clone(S.orders.find(o => o.no === no.trim().toUpperCase() && o.phone.length >= 8 && o.phone === cleanPhone(ph)) || null),
     me: () => ({user_id: 'u-' + S.role, name: NAMES[S.role], email: '', role: S.role}),
     orders: () => clone(S.orders.filter(o => role() !== 'driver' || o.driver_id === 'u-driver')),
@@ -78,8 +101,9 @@ function demoApi() {
       const add = [];
       p.variants.forEach(n => { const v = vs.find(v => v.color === n.color && v.size === n.size); if (v) Object.assign(v, {active: true, hex: n.hex}); else { const v = {id: id(), stock: 0, active: true, ...n}; vs.push(v); add.push(v.id) } });
       if (vs.some(v => !v.active && v.stock > 0)) fail('variant_has_stock'); add.forEach(i => S.costs[i] = role() === 'owner' ? +p.cost_lak || 0 : 0);
-      const n = {...p, id: old?.id || id(), code, variants: vs}; delete n.cost_lak; vs.forEach(v => v.product_id = n.id);
+      const n = {...p, id: old?.id || id(), code, variants: vs, images: old?.images || [], reviews: old?.reviews || []}; delete n.cost_lak; vs.forEach(v => v.product_id = n.id);
       if (old) S.products[S.products.indexOf(old)] = n; else S.products.unshift(n);
+      return n.id;
     },
     receive(vid, q, c, cur, note) {
       need('owner', 'stock', 'accountant'); if (!(q > 0) || c < 0) fail('bad_input'); const [v] = V(vid);

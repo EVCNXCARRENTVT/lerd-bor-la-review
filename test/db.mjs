@@ -1,9 +1,12 @@
 import {PGlite} from '@electric-sql/pglite'; import fs from 'fs'; import assert from 'assert';
-const db=new PGlite();
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+const db=new PGlite({extensions:{pgcrypto}});
 await db.exec(`create role anon; create role authenticated; create schema auth; grant usage on schema auth to anon,authenticated;
 create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid',true),'')::uuid $$;`);
+await db.exec('create schema extensions; create extension pgcrypto schema extensions; grant usage on schema extensions to anon,authenticated;');
 await db.exec(fs.readFileSync(new URL('../db/schema.sql',import.meta.url),'utf8'));
+await db.exec(fs.readFileSync(new URL('../db/customers.sql',import.meta.url),'utf8'));
 const U={}; for(const r of ['owner','sales','stock','accountant','driver','pending','driver2']){
  U[r]=(await db.query(`insert into auth.users(email) values($1) returning id`,[r+'@x'])).rows[0].id;
  await db.query(`update public.staff set role=$1 where user_id=$2`,[r.replace('2',''),U[r]]);}
@@ -61,4 +64,31 @@ await f('stock','adjust_stock',V[0],6,'นับจริง');assert.equal(awai
 const m=(await db.query('select sum(qty)::int s from stock_moves where variant_id=$1',[V[0]])).rows[0].s;assert.equal(m,6);ok('ประวัติสต็อกรวมกันเท่ากับยอดคงเหลือ');
 for(let i=0;i<5;i++)await f('anon','place_order',{...cust,phone:'02077777777',items:[{variant_id:V[0],qty:1}]});
 await bad(f('anon','place_order',{...cust,phone:'02077777777',items:[{variant_id:V[0],qty:1}]}),/too_many/);ok('กันสั่งก่อกวน');
+// บัญชีลูกค้าและรีวิว
+const t1=(await f('anon','customer_register','Noy','020 5555 8888','123456')).token; assert.ok(t1);
+assert.equal((await f('anon','customer_register','X','02055558888','999999').catch(e=>({error:e.message}))).error.length>0,true);
+assert.equal((await f('anon','customer_register','Xy','02055558888','999999')).error,'phone_used');
+await f('stock','adjust_stock',V[1],3,'นับ');
+const o3=await f('anon','place_order',{...cust,phone:'02055558888',items:[{variant_id:V[1],qty:1}],token:t1});
+let me=await f('anon','customer_me',t1); assert.deepEqual([me.orders.length,me.orders[0].no,me.address],[1,o3.no,'Vientiane']);
+assert.equal(await f('anon','customer_me','wrong'),null);
+for(let i=0;i<5;i++)assert.equal((await f('anon','customer_login','02055558888','000000')).error,'bad_login');
+assert.equal((await f('anon','customer_login','02055558888','123456')).error,'locked');
+await bad(f('anon','set_customer_pin','02055558888','222222'),/permission denied/);
+await f('sales','set_customer_pin','02055558888','222222'); assert.equal(await f('anon','customer_me',t1),null);
+const t2=(await f('anon','customer_login','02055558888','222222')).token; assert.ok(t2);
+await f('anon','customer_logout',t2); assert.equal(await f('anon','customer_me',t2),null);
+for(const t of ['customers','customer_sessions'])await bad(as('anon',`select * from ${t}`),/permission denied/);
+ok('บัญชีลูกค้า: เห็นเฉพาะออเดอร์ตัวเอง ผิด 5 ครั้งถูกล็อก');
+const rv={no:o3.no,phone:'02055558888',product_id:pid,name:'Noy',rating:5,body:'ดี'};
+await bad(f('anon','add_review',rv),/not_buyer/);
+const id3=(await db.query('select id from orders where no=$1',[o3.no])).rows[0].id;
+for(const st of ['confirmed','packed','shipping','delivered'])await f('owner','set_order_status',id3,st,{});
+await bad(f('anon','add_review',{...rv,phone:'02000000000'}),/not_buyer/);
+await f('anon','add_review',rv); await bad(f('anon','add_review',rv),/reviewed/);
+let rs=await as('anon','select id,rating from reviews'); assert.equal(rs.length,1);
+await bad(as('anon','select order_id from reviews'),/permission denied/);
+await f('owner','set_review',rs[0].id,false); assert.equal((await as('anon','select id from reviews')).length,0);
+await f('owner','set_product_images',pid,['https://a/1.jpg']);
+ok('รีวิวได้เฉพาะผู้ซื้อที่ได้รับของ และเจ้าของซ่อนได้');
 console.log(n,'passed');

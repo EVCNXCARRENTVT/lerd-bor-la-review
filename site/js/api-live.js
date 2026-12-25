@@ -9,11 +9,15 @@ function liveApi(cfg) {
     demo: false,
     settings: async () => un(await sb.from('settings').select('*').eq('id', 1).single()),
     async products() {
-      const [p, v] = await Promise.all([all(() => sb.from('products').select('*').order('id', {ascending: false})), all(() => sb.from('variants').select('*').order('id'))]);
-      const m = new Map(p.map(x => [x.id, {...x, variants: []}])); v.forEach(x => m.get(x.product_id)?.variants.push(x)); return [...m.values()];
+      const [p, v, r] = await Promise.all([all(() => sb.from('products').select('*').order('id', {ascending: false})), all(() => sb.from('variants').select('*').order('id')), all(() => sb.from('reviews').select('id,product_id,name,rating,body,visible,created_at').order('id', {ascending: false}))]);
+      const m = new Map(p.map(x => [x.id, {...x, variants: [], reviews: []}])); v.forEach(x => m.get(x.product_id)?.variants.push(x)); r.forEach(x => m.get(x.product_id)?.reviews.push(x)); return [...m.values()];
     },
     costs: async () => Object.fromEntries((await all(() => sb.from('variant_costs').select('*').order('variant_id'))).map(c => [c.variant_id, +c.cost_lak])),
-    placeOrder: p => rpc('place_order', {p}), track: (no, ph) => rpc('track_order', {p_no: no, p_phone: ph}),
+    placeOrder: p => rpc('place_order', {p}),
+    register: (n, ph, pin) => rpc('customer_register', {p_name: n, p_phone: ph, p_pin: pin}), login: (ph, pin) => rpc('customer_login', {p_phone: ph, p_pin: pin}),
+    account: t => rpc('customer_me', {p_token: t}), saveAccount: (t, n, a) => rpc('customer_save', {p_token: t, p_name: n, p_address: a}), logout: t => rpc('customer_logout', {p_token: t}),
+    addReview: p => rpc('add_review', {p}), setReview: (id, v) => rpc('set_review', {p_id: id, p_visible: v}),
+    setImages: (id, images) => rpc('set_product_images', {p_id: id, p_images: images}), setPin: (ph, pin) => rpc('set_customer_pin', {p_phone: ph, p_pin: pin}), track: (no, ph) => rpc('track_order', {p_no: no, p_phone: ph}),
     async me() {
       const {data: {session}} = await sb.auth.getSession(); if (!session) return null;
       return un(await sb.from('staff').select('*').eq('user_id', session.user.id).maybeSingle());

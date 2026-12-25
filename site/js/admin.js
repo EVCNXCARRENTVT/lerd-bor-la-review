@@ -190,13 +190,13 @@ function productForm(p) {
   const vs = p?.variants.filter(v => v.active) || [];
   const colors = uniq(vs.map(v => v.color)).map(c => ({color: c, hex: vs.find(v => v.color === c).hex}));
   if (!colors.length) colors.push({color: '', hex: '#1d1a1c'});
-  let image = p?.image_url || '';
+  let imgs = [p?.image_url, ...(p?.images || [])].filter(Boolean);
   const d = dialog(`${head(p ? 'แก้ไข ' + p.code : 'เพิ่มรุ่นใหม่')}<form class="stackv" id="pf">
     <div class="g2"><label class="f">รหัสรุ่น<input name="code" id="p-code" required value="${esc(p?.code)}" placeholder="เช่น HL03, DR01, BG01"></label><label class="f">ชื่อรุ่น<input name="name" id="p-name" required value="${esc(p?.name)}"></label><label class="f">ชื่อภาษาลาว<input name="name_lo" id="p-lo" value="${esc(p?.name_lo)}"></label>
     <label class="f">หมวด<select name="category" id="p-cat">${opts(Object.fromEntries(CATS.map(c => [c, L.th[c]])), p?.category)}</select></label><label class="f">ราคาขาย (กีบ, 0 = ให้ลูกค้าสอบถาม)<input name="price_lak" id="p-price" type="number" min="0" step="any" required value="${p ? +p.price_lak : ''}"></label><label class="f">ราคาเดิมก่อนลด (กีบ)<input name="old_price_lak" id="p-old" type="number" min="1" step="any" value="${p?.old_price_lak ? +p.old_price_lak : ''}"></label>
     ${is('owner') ? `<label class="f">ต้นทุนต่อชิ้นของสี/ไซซ์ที่เพิ่มใหม่ (กีบ)<input name="cost_lak" id="p-cost" type="number" min="0" step="any"></label>` : ''}</div>
     <label class="f">รายละเอียด<textarea name="description" id="p-desc">${esc(p?.description)}</textarea></label>
-    <label class="f">รูปสินค้า (ถ้าไม่ใส่จะใช้ภาพวาด)<input type="file" id="p-img" accept="image/*"></label>
+    <label class="f">รูปสินค้า เลือกได้หลายรูป หลายมุม (สูงสุด 9)<input type="file" id="p-img" accept="image/*" multiple></label><div id="il" class="thumbs"></div><p class="sm mute">รูปแรกคือรูปหลัก กดรูปอื่นเพื่อตั้งเป็นรูปหลัก</p>
     <div><b>สี</b><div id="cl" class="stackv"></div><button type="button" class="small" id="addC">เพิ่มสี</button></div>
     <label class="f">ไซซ์ (คั่นด้วยเว้นวรรค)<input name="sizes" id="p-sizes" required value="${esc(uniq(vs.map(v => v.size)).sort(sizeSort).join(' ') || sizesFor(p?.category || CATS[0]))}"></label>
     <label class="c"><input type="checkbox" name="active" id="p-active"${p?.active === false ? '' : ' checked'}> แสดงในหน้าร้าน</label><p class="err" role="alert"></p><button class="main">บันทึกสินค้า</button></form>`);
@@ -207,12 +207,23 @@ function productForm(p) {
   };
   if (!p) $('#p-cat').onchange = e => { $('#p-sizes').value = sizesFor(e.target.value) };
   drawC(); $('#addC').onclick = () => { colors.push({color: '', hex: '#f0508a'}); drawC() };
-  $('#p-img', d).onchange = e => e.target.files[0] && busy($('#pf .main'), async () => { image = await api.upload(await shrink(e.target.files[0])); toast('อัปโหลดรูปแล้ว กดบันทึกสินค้าด้วย') });
+  const drawI = () => {
+    $('#il').innerHTML = imgs.map((u, i) => `<span class="th"><button type="button" data-main="${i}" class="${i ? '' : 'on'}" aria-label="ตั้งเป็นรูปหลัก"><img src="${imgUrl(u)}" alt=""></button><button type="button" class="small danger" data-del="${i}" aria-label="เอารูปออก">×</button></span>`).join('');
+    $$('[data-main]', d).forEach(b => b.onclick = () => { imgs.unshift(...imgs.splice(+b.dataset.main, 1)); drawI() });
+    $$('[data-del]', d).forEach(b => b.onclick = () => { imgs.splice(+b.dataset.del, 1); drawI() });
+  };
+  drawI();
+  $('#p-img', d).onchange = e => e.target.files.length && busy($('#pf .main'), async () => { for (const file of [...e.target.files].slice(0, 9 - imgs.length)) { imgs.push(await api.upload(await shrink(file))); drawI() } e.target.value = ''; toast('อัปโหลดรูปแล้ว กดบันทึกสินค้าด้วย') });
+  const rv = p?.reviews || [];
+  if (rv.length) {
+    $('#pf', d).insertAdjacentHTML('afterend', `<section class="stackv"><h3>รีวิว (${rv.length})</h3>${rv.map(r => `<div class="row sp"><span>${'★'.repeat(r.rating)} <b>${esc(r.name)}</b> ${esc(r.body)}</span><button class="small" data-rid="${r.id}">${r.visible === false ? 'แสดง' : 'ซ่อน'}</button></div>`).join('')}</section>`);
+    $$('[data-rid]', d).forEach(b => b.onclick = () => { const r = rv.find(r => r.id === +b.dataset.rid), on = r.visible === false; busy(b, async () => { await api.setReview(r.id, on); r.visible = on; b.textContent = on ? 'ซ่อน' : 'แสดง'; toast('บันทึกแล้ว') }) });
+  }
   $('#pf', d).onsubmit = e => {
     e.preventDefault(); const f = formData(e.target), sizes = uniq(f.sizes.split(/[\s,]+/).filter(Boolean));
     delete f.sizes;
-    act(e.submitter, () => api.saveProduct({...f, id: p?.id ?? null, price_lak: +f.price_lak, old_price_lak: +f.old_price_lak > +f.price_lak ? +f.old_price_lak : null, cost_lak: +f.cost_lak || 0, image_url: image, active: f.active === 'on',
-      variants: colors.filter(c => c.color.trim()).flatMap(c => sizes.map(size => ({color: c.color.trim(), hex: c.hex, size})))}), 'บันทึกสินค้าแล้ว');
+    act(e.submitter, async () => { const pid = await api.saveProduct({...f, id: p?.id ?? null, price_lak: +f.price_lak, old_price_lak: +f.old_price_lak > +f.price_lak ? +f.old_price_lak : null, cost_lak: +f.cost_lak || 0, image_url: imgs[0] || '', active: f.active === 'on',
+      variants: colors.filter(c => c.color.trim()).flatMap(c => sizes.map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setImages(pid, imgs.slice(1)) }, 'บันทึกสินค้าแล้ว');
   };
 }
 
@@ -246,7 +257,9 @@ async function viewExpenses() {
 async function viewTeam() {
   const list = await api.staff();
   page(`<h1>ทีมงาน</h1><p>ให้พนักงานกด "พนักงานใหม่ สมัครบัญชี" ที่หน้าเข้าสู่ระบบก่อน แล้วชื่อจะขึ้นที่นี่ให้เลือกตำแหน่ง</p><div class="ords">${list.map(s => `<form class="panel stackv" data-u="${esc(s.user_id)}"><b>${esc(s.email)}</b><label class="f">ชื่อ<input name="name" value="${esc(s.name)}" id="t-n-${esc(s.user_id)}"></label><label class="f">ตำแหน่ง<select name="role" id="t-r-${esc(s.user_id)}">${opts({...ROLES, pending: 'ยังไม่ให้เข้าใช้'}, s.role)}</select></label><div>${s.role === 'pending' ? '<span class="tag p">รออนุมัติ</span> ' : ''}<button class="small">บันทึก</button></div></form>`).join('')}</div>
+    <form class="panel stackv" id="cpin"><h2>ลูกค้าลืมรหัส</h2><div class="g2"><label class="f">เบอร์โทรลูกค้า<input name="phone" id="cp-ph" type="tel" required></label><label class="f">รหัสใหม่ (อย่างน้อย 6 ตัว)<input name="pin" id="cp-pin" required minlength="6" maxlength="60"></label></div><button>ตั้งรหัสใหม่ให้ลูกค้า</button></form>
     <section class="panel"><h2>แต่ละตำแหน่งทำอะไรได้</h2><div class="scroll"><table><tr><th>ตำแหน่ง</th><th>ทำได้</th></tr>${[['เจ้าของ', 'ทุกอย่าง รวมถึงต้นทุน กำไร ตั้งค่า และกำหนดตำแหน่ง'], ['แอดมินขาย', 'ออเดอร์ ขายหน้าร้านและเพจ รับเงิน จัดการสินค้า ไม่เห็นต้นทุน'], ['พนักงานสต็อก', 'รับของ นับสต็อก แพ็กและส่งออก ไม่เห็นต้นทุน'], ['บัญชี', 'ดูออเดอร์ รับยอดเงิน ค่าใช้จ่าย ต้นทุน กำไร เรตเงิน'], ['พนักงานส่ง', 'เห็นเฉพาะงานส่งของตัวเอง กดส่งถึงแล้ว']].map(([a, b]) => `<tr><td class="b">${a}</td><td>${b}</td></tr>`).join('')}</table></div></section>`);
+  $('#cpin').onsubmit = e => { e.preventDefault(); const d = formData(e.target); act(e.submitter, () => api.setPin(d.phone, d.pin), 'ตั้งรหัสใหม่แล้ว') };
   $$('[data-u]').forEach(f => f.onsubmit = e => { e.preventDefault(); const d = formData(f); act(e.submitter, () => api.setStaff(f.dataset.u, d.name, d.role)) });
 }
 

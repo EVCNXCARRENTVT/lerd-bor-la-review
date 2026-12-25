@@ -27,7 +27,7 @@ create table public.products (
   id bigint generated always as identity primary key,
   code text not null unique, name text not null, name_lo text not null default '',
   category text not null default 'heels', description text not null default '',
-  price_lak numeric not null check (price_lak > 0),
+  price_lak numeric not null check (price_lak >= 0), -- 0 = ยังไม่ตั้งราคา (สั่งซื้อไม่ได้)
   old_price_lak numeric check (old_price_lak is null or old_price_lak > price_lak),
   image_url text not null default '',
   active boolean not null default true,
@@ -207,7 +207,7 @@ begin
     select v.id, sum(e.qty)::int as qty, max(v.color) color, max(v.size) size, max(pr.name) as name, max(pr.price_lak) price
     from jsonb_to_recordset(p->'items') as e(variant_id bigint, qty int)
     join public.variants v on v.id = e.variant_id and v.active
-    join public.products pr on pr.id = v.product_id and pr.active
+    join public.products pr on pr.id = v.product_id and pr.active and pr.price_lak > 0
     where e.qty between 1 and 100
     group by v.id order by v.id
   loop
@@ -322,7 +322,7 @@ declare pid bigint := nullif(p->>'id','')::bigint; v record; vid bigint; isnew b
 begin
   perform private.need('owner','sales');
   if length(trim(coalesce(p->>'code',''))) = 0 or length(trim(coalesce(p->>'name',''))) = 0
-     or coalesce((p->>'price_lak')::numeric,0) <= 0 or jsonb_typeof(p->'variants') is distinct from 'array' then raise exception 'bad_input'; end if;
+     or coalesce((p->>'price_lak')::numeric,-1) < 0 or jsonb_typeof(p->'variants') is distinct from 'array' then raise exception 'bad_input'; end if;
   c := case when private.my_role() = 'owner' then greatest(coalesce((p->>'cost_lak')::numeric,0),0) else 0 end;
   if pid is null then
     insert into public.products(code, name, name_lo, category, description, price_lak, old_price_lak, image_url, active)

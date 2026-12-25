@@ -31,7 +31,7 @@ const act = (btn, fn, msg = 'บันทึกแล้ว') => busy(btn, async
 function renderLogin() {
   let signup = false;
   const draw = () => {
-    $('#app').innerHTML = `<div class="login stackv"><img src="img/logo.png?v=8" alt="LERD BOR LA Review"><form class="panel stackv" id="lg"><h1>${signup ? 'สมัครบัญชีทีมงาน' : 'เข้าสู่ระบบทีมงาน'}</h1>
+    $('#app').innerHTML = `<div class="login stackv"><img src="img/logo.png?v=9" alt="LERD BOR LA Review"><form class="panel stackv" id="lg"><h1>${signup ? 'สมัครบัญชีทีมงาน' : 'เข้าสู่ระบบทีมงาน'}</h1>
       ${signup ? '<label class="f">ชื่อของคุณ<input name="name" id="lg-name" required></label>' : ''}
       <label class="f">อีเมล<input name="email" id="lg-email" type="email" required autocomplete="email"></label>
       <label class="f">รหัสผ่าน${signup ? ' (อย่างน้อย 8 ตัว)' : ''}<input name="password" id="lg-pass" type="password" required minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}"></label>
@@ -115,7 +115,7 @@ async function viewPos() {
   const results = () => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = all.filter(([v, p]) => words.every(w => [p.code, p.name, v.color, v.size].join(' ').toLowerCase().includes(w)));
-    $('#pl').innerHTML = hits.slice(0, 30).map(([v, p]) => `<div class="li"><span class="pic">${picture(p, v.hex)}</span><div><b>${esc(p.code)}</b> ${esc(p.name)}<div class="sm mute">${esc(v.color)} · ไซซ์ ${esc(v.size)} · เหลือ ${v.stock} · ${fmt(p.price_lak)}</div></div><button class="small" data-add="${v.id}">เพิ่ม</button></div>`).join('') + (hits.length > 30 ? `<p class="sm mute">พบ ${hits.length} รายการ พิมพ์เพิ่มเพื่อกรอง</p>` : hits.length ? '' : '<p class="empty">ไม่พบสินค้าที่มีของ</p>');
+    $('#pl').innerHTML = hits.slice(0, 30).map(([v, p]) => `<div class="li"><span class="pic">${picture(p, v.hex)}</span><div><b>${esc(p.code)}</b> ${esc(p.name)}<div class="sm mute">${esc(v.color)} · ไซซ์ ${esc(v.size)} · เหลือ ${v.stock} · ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้งราคา'}</div></div><button class="small" data-add="${v.id}"${+p.price_lak ? '' : ' disabled'}>เพิ่ม</button></div>`).join('') + (hits.length > 30 ? `<p class="sm mute">พบ ${hits.length} รายการ พิมพ์เพิ่มเพื่อกรอง</p>` : hits.length ? '' : '<p class="empty">ไม่พบสินค้าที่มีของ</p>');
     $$('[data-add]').forEach(b => b.onclick = () => { const id = +b.dataset.add, v = all.find(x => x[0].id === id)[0], i = A.pos.find(i => i.variant_id === id); if (i) i.qty = Math.min(i.qty + 1, v.stock); else A.pos.push({variant_id: id, qty: 1}); bill() });
   };
   const keep = {};
@@ -176,7 +176,7 @@ function stockDlg(v, p, costs) {
 
 async function viewProducts() {
   const prods = await api.products();
-  page(`<div class="row sp"><h1>สินค้า ${prods.length} รุ่น</h1><button class="main" id="newP">เพิ่มรุ่นใหม่</button></div><div class="grid">${prods.map(p => `<button class="card" data-ed="${p.id}"><span class="pic">${picture(p)}${p.active ? '' : '<em>ซ่อนอยู่</em>'}</span><span><b>${esc(p.code)}</b> ${esc(p.name)}</span><span class="price">${fmt(p.price_lak)}</span><span class="sm mute">${p.variants.filter(v => v.active).reduce((a, v) => a + v.stock, 0)} ชิ้นในสต็อก</span></button>`).join('') || '<p class="empty">ยังไม่มีสินค้า กด "เพิ่มรุ่นใหม่" เพื่อเริ่ม</p>'}</div>`);
+  page(`<div class="row sp"><h1>สินค้า ${prods.length} รุ่น</h1><button class="main" id="newP">เพิ่มรุ่นใหม่</button></div><div class="grid">${prods.map(p => `<button class="card" data-ed="${p.id}"><span class="pic">${picture(p)}${p.active ? '' : '<em>ซ่อนอยู่</em>'}</span><span><b>${esc(p.code)}</b> ${esc(p.name)}</span><span class="price">${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้งราคา'}</span><span class="sm mute">${p.variants.filter(v => v.active).reduce((a, v) => a + v.stock, 0)} ชิ้นในสต็อก</span></button>`).join('') || '<p class="empty">ยังไม่มีสินค้า กด "เพิ่มรุ่นใหม่" เพื่อเริ่ม</p>'}</div>`);
   $('#newP').onclick = () => productForm();
   $$('[data-ed]').forEach(b => b.onclick = () => productForm(prods.find(p => p.id === +b.dataset.ed)));
 }
@@ -193,7 +193,7 @@ function productForm(p) {
   let image = p?.image_url || '';
   const d = dialog(`${head(p ? 'แก้ไข ' + p.code : 'เพิ่มรุ่นใหม่')}<form class="stackv" id="pf">
     <div class="g2"><label class="f">รหัสรุ่น<input name="code" id="p-code" required value="${esc(p?.code)}" placeholder="เช่น HL03, DR01, BG01"></label><label class="f">ชื่อรุ่น<input name="name" id="p-name" required value="${esc(p?.name)}"></label><label class="f">ชื่อภาษาลาว<input name="name_lo" id="p-lo" value="${esc(p?.name_lo)}"></label>
-    <label class="f">หมวด<select name="category" id="p-cat">${opts(Object.fromEntries(CATS.map(c => [c, L.th[c]])), p?.category)}</select></label><label class="f">ราคาขาย (กีบ)<input name="price_lak" id="p-price" type="number" min="1" step="any" required value="${p ? +p.price_lak : ''}"></label><label class="f">ราคาเดิมก่อนลด (กีบ)<input name="old_price_lak" id="p-old" type="number" min="1" step="any" value="${p?.old_price_lak ? +p.old_price_lak : ''}"></label>
+    <label class="f">หมวด<select name="category" id="p-cat">${opts(Object.fromEntries(CATS.map(c => [c, L.th[c]])), p?.category)}</select></label><label class="f">ราคาขาย (กีบ, 0 = ให้ลูกค้าสอบถาม)<input name="price_lak" id="p-price" type="number" min="0" step="any" required value="${p ? +p.price_lak : ''}"></label><label class="f">ราคาเดิมก่อนลด (กีบ)<input name="old_price_lak" id="p-old" type="number" min="1" step="any" value="${p?.old_price_lak ? +p.old_price_lak : ''}"></label>
     ${is('owner') ? `<label class="f">ต้นทุนต่อชิ้นของสี/ไซซ์ที่เพิ่มใหม่ (กีบ)<input name="cost_lak" id="p-cost" type="number" min="0" step="any"></label>` : ''}</div>
     <label class="f">รายละเอียด<textarea name="description" id="p-desc">${esc(p?.description)}</textarea></label>
     <label class="f">รูปสินค้า (ถ้าไม่ใส่จะใช้ภาพวาด)<input type="file" id="p-img" accept="image/*"></label>

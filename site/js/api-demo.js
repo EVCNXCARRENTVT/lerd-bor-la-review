@@ -11,7 +11,7 @@ function demoApi() {
   };
   function make(p, channel, status, disc, ship, by) {
     if (!p.items?.length) fail('empty_cart');
-    const items = p.items.map(i => { const [v, pr] = V(i.variant_id); if (!v || !v.active || !pr.active || !(i.qty > 0)) fail('item_unavailable'); if (v.stock < i.qty) fail(`out_of_stock:${pr.name} ${v.color} ${v.size}`); return {id: id(), variant_id: v.id, name: pr.name, color: v.color, size: v.size, qty: i.qty, price_lak: pr.price_lak, cost: S.costs[v.id] || 0} });
+    const items = p.items.map(i => { const [v, pr] = V(i.variant_id); if (!v || !v.active || !pr.active || !(pr.price_lak > 0) || !(i.qty > 0)) fail('item_unavailable'); if (v.stock < i.qty) fail(`out_of_stock:${pr.name} ${v.color} ${v.size}`); return {id: id(), variant_id: v.id, name: pr.name, color: v.color, size: v.size, qty: i.qty, price_lak: pr.price_lak, cost: S.costs[v.id] || 0} });
     const sub = items.reduce((a, i) => a + i.qty * i.price_lak, 0); if (disc < 0 || disc > sub || ship < 0) fail('bad_input');
     const no = 'LB' + ++S.no, total = sub - disc + ship, s = S.settings;
     const o = {id: id(), no, channel, status, pay_method: p.pay_method, pay_status: 'unpaid', currency: p.currency, rate: rateOf(s, p.currency), subtotal_lak: sub, discount_lak: disc, shipping_lak: ship, total_lak: total, total_cur: conv(total, s, p.currency), customer_name: p.name || '', phone: cleanPhone(p.phone), address: p.address || '', note: p.note || '', courier: '', tracking: '', driver_id: null, created_at: now(), paid_at: null, delivered_at: null, items};
@@ -72,7 +72,7 @@ function demoApi() {
       if (o.status === 'cancelled' || !(o.pay_status === 'unpaid' || o.pay_status === 'collected' && role() !== 'sales')) fail('bad_status'); o.pay_status = 'paid'; o.paid_at = now();
     },
     saveProduct(p) {
-      need('owner', 'sales'); const code = p.code.trim().toUpperCase(); if (!code || !p.name.trim() || !(p.price_lak > 0)) fail('bad_input');
+      need('owner', 'sales'); const code = p.code.trim().toUpperCase(); if (!code || !p.name.trim() || !(p.price_lak >= 0)) fail('bad_input');
       if (S.products.some(x => x.code === code && x.id !== p.id)) fail('duplicate');
       const old = S.products.find(x => x.id === p.id), vs = (old?.variants || []).map(v => ({...v, active: false}));
       const add = [];

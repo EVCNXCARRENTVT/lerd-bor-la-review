@@ -41,7 +41,7 @@ function productDlg(p, color, size, shot = 0, qty = 1) {
 
 let draft = mem.get('lbl-who', {});
 const expressFees = () => SET.express_lak || [30000, 50000, 100000];
-const couriers = () => SET.couriers || ['รุ่งอรุณ (ຮຸ່ງອາລຸນ)', 'มีไซ (ມີໄຊ)', 'อนุสิด (ອານຸສິດ)'];
+const couriers = () => SET.couriers || ['HAL Express', 'ANS Express', 'Mixay Express'];
 const zoneOf = ship => ship?.[0] === 'e' ? +ship.slice(1) : 0;
 const shipOptions = () => [...couriers().map((n, i) => ['c' + i, n, +SET.shipping_lak ? show(SET.shipping_lak) : t('free')]), ...expressFees().map((fee, i) => ['e' + (i + 1), `${tm('express')} · ${tm('zone' + (i + 1))}`, show(fee)])];
 const codFee = sub => Math.round(sub * +(SET.cod_pct ?? 3) / 100);

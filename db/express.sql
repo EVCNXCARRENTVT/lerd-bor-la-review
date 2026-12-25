@@ -2,7 +2,7 @@
 alter table public.settings add column express_lak jsonb not null default '[30000,50000,100000]';
 alter table public.settings add column couriers jsonb not null default '["รุ่งอรุณ (ຮຸ່ງອາລຸນ)","มีไซ (ມີໄຊ)","อนุสิด (ອານຸສິດ)"]';
 alter table public.orders add column express boolean not null default false;
-update public.settings set shipping_lak = 0 where id = 1;
+update public.settings set shipping_lak = 0, couriers = '["HAL Express","ANS Express","Mixay Express"]' where id = 1;
 
 create or replace function public.place_order(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare zone int := coalesce(nullif(p->>'express','')::int, 0); fee numeric; cid bigint; o public.orders; s public.settings; sub numeric; ph text := regexp_replace(coalesce(p->>'phone',''),'[^0-9+]','','g');

@@ -19,9 +19,9 @@ async function loadShop() {
   cart = cart.filter(i => find(i.variant_id)).map(i => ({...i, qty: Math.min(i.qty, find(i.variant_id)[0].stock)})).filter(i => i.qty > 0);
 }
 const M = {
-  th: {new: 'ใหม่', best: 'ขายดีประจำสัปดาห์', fresh: 'สินค้าเข้าใหม่', coming: 'เร็ว ๆ นี้', comingT: 'กำลังจะเข้าร้าน', seeAll: 'ดูทั้งหมด', rec: 'แนะนำ', low: 'ราคาต่ำไปสูง', high: 'ราคาสูงไปต่ำ', off: 'ส่วนลดมากสุด', sizes: 'ทุกไซซ์', colors: 'ทุกสี', fav: 'ที่ถูกใจ', home: 'หน้าแรก', noFav: 'ยังไม่มีรุ่นที่กดหัวใจ', clear: 'ล้างตัวกรอง', ask: 'สอบถามราคา', askPage: 'สอบถามราคาที่โพสต์ในเพจ', hero: 'แฟชั่นผู้หญิง<br>ครบจบในร้านเดียว', deals: 'ดีลประจำสัปดาห์', latest: 'มาใหม่', soon: 'ร้านกำลังเตรียมสินค้า แวะมาใหม่เร็ว ๆ นี้', upTo: 'ลดสูงสุด {n}%', items: '{n} รุ่น'},
-  lo: {new: 'ໃໝ່', best: 'ຂາຍດີປະຈຳອາທິດ', fresh: 'ສິນຄ້າເຂົ້າໃໝ່', coming: 'ໄວໆນີ້', comingT: 'ກຳລັງຈະເຂົ້າຮ້ານ', seeAll: 'ເບິ່ງທັງໝົດ', rec: 'ແນະນຳ', low: 'ລາຄາຕ່ຳຫາສູງ', high: 'ລາຄາສູງຫາຕ່ຳ', off: 'ສ່ວນຫຼຸດຫຼາຍສຸດ', sizes: 'ທຸກໄຊສ໌', colors: 'ທຸກສີ', fav: 'ທີ່ມັກ', home: 'ໜ້າຫຼັກ', noFav: 'ຍັງບໍ່ມີລຸ້ນທີ່ກົດຫົວໃຈ', clear: 'ລ້າງຕົວກອງ', ask: 'ສອບຖາມລາຄາ', askPage: 'ສອບຖາມລາຄາທີ່ໂພສໃນເພຈ', hero: 'ແຟຊັ່ນແມ່ຍິງ<br>ຄົບໃນຮ້ານດຽວ', deals: 'ດີລປະຈຳອາທິດ', latest: 'ມາໃໝ່', soon: 'ຮ້ານກຳລັງກຽມສິນຄ້າ ກັບມາເບິ່ງໃໝ່ໄວໆນີ້', upTo: 'ຫຼຸດສູງສຸດ {n}%', items: '{n} ລຸ້ນ'},
-  en: {new: 'New', best: 'Best of the week', fresh: 'New arrivals', coming: 'Coming soon', comingT: 'Arriving soon', seeAll: 'See all', rec: 'Recommended', low: 'Price: low to high', high: 'Price: high to low', off: 'Biggest discount', sizes: 'All sizes', colors: 'All colours', fav: 'Saved', home: 'Home', noFav: 'Nothing saved yet', clear: 'Clear filters', ask: 'Ask price', askPage: 'Ask the price on our post', hero: 'Women’s fashion<br>all in one shop', deals: 'Weekly deals', latest: 'New in', soon: 'We are preparing our products. Check back soon.', upTo: 'Up to {n}% off', items: '{n} styles'}
+  th: {new: 'ใหม่', callShop: 'โทรหาร้าน', noContact: 'ร้านยังไม่ได้ใส่ช่องทางติดต่อ', best: 'ขายดีประจำสัปดาห์', fresh: 'สินค้าเข้าใหม่', coming: 'เร็ว ๆ นี้', comingT: 'กำลังจะเข้าร้าน', seeAll: 'ดูทั้งหมด', rec: 'แนะนำ', low: 'ราคาต่ำไปสูง', high: 'ราคาสูงไปต่ำ', off: 'ส่วนลดมากสุด', sizes: 'ทุกไซซ์', colors: 'ทุกสี', fav: 'ที่ถูกใจ', home: 'หน้าแรก', noFav: 'ยังไม่มีรุ่นที่กดหัวใจ', clear: 'ล้างตัวกรอง', ask: 'สอบถามราคา', askPage: 'สอบถามราคาที่โพสต์ในเพจ', hero: 'แฟชั่นผู้หญิง<br>ครบจบในร้านเดียว', deals: 'ดีลประจำสัปดาห์', latest: 'มาใหม่', soon: 'ร้านกำลังเตรียมสินค้า แวะมาใหม่เร็ว ๆ นี้', upTo: 'ลดสูงสุด {n}%', items: '{n} รุ่น'},
+  lo: {new: 'ໃໝ່', callShop: 'ໂທຫາຮ້ານ', noContact: 'ຮ້ານຍັງບໍ່ໄດ້ໃສ່ຊ່ອງທາງຕິດຕໍ່', best: 'ຂາຍດີປະຈຳອາທິດ', fresh: 'ສິນຄ້າເຂົ້າໃໝ່', coming: 'ໄວໆນີ້', comingT: 'ກຳລັງຈະເຂົ້າຮ້ານ', seeAll: 'ເບິ່ງທັງໝົດ', rec: 'ແນະນຳ', low: 'ລາຄາຕ່ຳຫາສູງ', high: 'ລາຄາສູງຫາຕ່ຳ', off: 'ສ່ວນຫຼຸດຫຼາຍສຸດ', sizes: 'ທຸກໄຊສ໌', colors: 'ທຸກສີ', fav: 'ທີ່ມັກ', home: 'ໜ້າຫຼັກ', noFav: 'ຍັງບໍ່ມີລຸ້ນທີ່ກົດຫົວໃຈ', clear: 'ລ້າງຕົວກອງ', ask: 'ສອບຖາມລາຄາ', askPage: 'ສອບຖາມລາຄາທີ່ໂພສໃນເພຈ', hero: 'ແຟຊັ່ນແມ່ຍິງ<br>ຄົບໃນຮ້ານດຽວ', deals: 'ດີລປະຈຳອາທິດ', latest: 'ມາໃໝ່', soon: 'ຮ້ານກຳລັງກຽມສິນຄ້າ ກັບມາເບິ່ງໃໝ່ໄວໆນີ້', upTo: 'ຫຼຸດສູງສຸດ {n}%', items: '{n} ລຸ້ນ'},
+  en: {new: 'New', callShop: 'Call the shop', noContact: 'No contact details yet', best: 'Best of the week', fresh: 'New arrivals', coming: 'Coming soon', comingT: 'Arriving soon', seeAll: 'See all', rec: 'Recommended', low: 'Price: low to high', high: 'Price: high to low', off: 'Biggest discount', sizes: 'All sizes', colors: 'All colours', fav: 'Saved', home: 'Home', noFav: 'Nothing saved yet', clear: 'Clear filters', ask: 'Ask price', askPage: 'Ask the price on our post', hero: 'Women’s fashion<br>all in one shop', deals: 'Weekly deals', latest: 'New in', soon: 'We are preparing our products. Check back soon.', upTo: 'Up to {n}% off', items: '{n} styles'}
 };
 const tm = (k, n) => (M[lang] || M.th)[k].replace('{n}', n);
 let favs = mem.get('lbl-fav', []), favOnly = false, sortBy = 'rec', fsize = '', fcolor = '';
@@ -30,7 +30,7 @@ const coming = p => !(+p.price_lak > 0) && !live(p).some(v => v.stock > 0);
 const offPct = p => p.old_price_lak ? Math.round((1 - p.price_lak / p.old_price_lak) * 100) : 0;
 const isNew = p => p.created_at && Date.now() - new Date(p.created_at) < 14 * 864e5;
 const ICON = {
-  heart: 'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 15 12 20Z', bag: 'M5 8h14l-1 12H6L5 8Zm4 2V6a3 3 0 0 1 6 0v4', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 20c1-4 4-6 8-6s7 2 8 6', box: 'M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0l9 4 9-4m-9 4v10', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4v-9Z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12l4 4'
+  heart: 'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 15 12 20Z', bag: 'M5 8h14l-1 12H6L5 8Zm4 2V6a3 3 0 0 1 6 0v4', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 20c1-4 4-6 8-6s7 2 8 6', box: 'M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0l9 4 9-4m-9 4v10', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4v-9Z', chat: 'M4 5h16v11H10l-5 4v-4H4V5Zm4 6h.1m3.9 0h.1m3.9 0h.1', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12l4 4'
 };
 const TINT = {heels: '#e0145c', sandals: '#c9962f', flats: '#b9826a', sneakers: '#f0508a', boots: '#80523a', wedges: '#c3172c', dress: '#e0145c', tops: '#b80d49', bottoms: '#3b4a66', bags: '#a8242f', accessories: '#c9962f', beauty: '#f0508a', other: '#6d625c'};
 const LINE = {
@@ -67,13 +67,13 @@ function renderShop() {
   const sel = (id, label, list, val) => `<select id="${id}" aria-label="${label}">${list.map(([v, n]) => `<option value="${esc(v)}"${v === val ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const ready = PRODS.filter(p => !coming(p)), mini = p => `<button data-prod="${p.id}"><span>${picture(p)}</span><b>${priced(p) ? priceTag(p) : tm('coming')}</b></button>`;
   const slides = [
-    {k: tm('deals'), h: maxOff ? tm('upTo', maxOff) : tm('deals'), sort: 'off', list: PRODS.filter(offPct).sort((a, b) => offPct(b) - offPct(a))},
-    {k: tm('best'), h: tm('best'), list: BEST.map(id => ready.find(p => p.id === id)).filter(Boolean)},
-    {k: tm('latest'), h: tm('fresh'), sort: 'new', list: [...ready].sort((a, b) => b.id - a.id)},
-    {k: tm('coming'), h: tm('comingT'), list: PRODS.filter(coming).sort((a, b) => b.id - a.id), soon: true}
+    {k: tm('deals'), c: 'c-deal', h: maxOff ? tm('upTo', `<em>${maxOff}</em>`).replace('</em>%', '%</em>') : tm('deals'), sort: 'off', list: PRODS.filter(offPct).sort((a, b) => offPct(b) - offPct(a))},
+    {c: 'c-best', k: tm('best'), h: tm('best'), list: BEST.map(id => ready.find(p => p.id === id)).filter(Boolean)},
+    {c: 'c-new', k: tm('latest'), h: tm('fresh'), sort: 'new', list: [...ready].sort((a, b) => b.id - a.id)},
+    {c: 'c-soon', k: tm('coming'), h: tm('comingT'), list: PRODS.filter(coming).sort((a, b) => b.id - a.id), soon: true}
   ].filter(x => x.list.length);
   const promo = slides.length ? `<div class="promo"><div class="tabs2">${slides.map((x, i) => `<button data-slide="${i}" class="${i ? '' : 'on'}">${x.k}</button>`).join('')}</div>
-    <div class="track" id="track">${slides.map(x => `<div class="slide"><div class="say"><h1>${x.h}</h1>${x.soon ? '' : `<button data-more="${x.sort || ''}">${tm('seeAll')}</button>`}</div><div class="picks">${x.list.slice(0, 3).map(mini).join('')}</div></div>`).join('')}</div></div>`
+    <div class="track" id="track">${slides.map(x => `<div class="slide ${x.c}"><div class="say"><h1>${x.h}</h1>${x.soon ? '' : `<button data-more="${x.sort || ''}">${tm('seeAll')} ›</button>`}</div><div class="picks">${x.list.slice(0, 3).map(mini).join('')}</div></div>`).join('')}</div></div>`
     : `<div class="hero2"><div class="say"><p>LERD BOR LA Review</p><h1>${tm('hero')}</h1><button data-act="shop">${t('shopNow')}</button></div><img class="gold" src="img/heel.png?v=9" alt=""></div>`;
   $('#app').innerHTML = `${api.demo ? `<div class="demo"><div class="w">โหมดทดลอง: สินค้าและออเดอร์เป็นข้อมูลตัวอย่าง เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีการสั่งซื้อจริง</div></div>` : ''}
   <header class="top"><div class="w">
@@ -82,6 +82,7 @@ function renderShop() {
     ${sel('lang', 'ภาษา', [['th', 'ไทย'], ['lo', 'ລາວ'], ['en', 'EN']], lang)}
     ${sel('cur', 'สกุลเงิน', [['LAK', '₭ LAK'], ['THB', '฿ THB'], ['USD', '$ USD']], cur)}
     <button class="ib desk" data-act="favs" aria-label="${tm('fav')}">${icon('heart')}</button>
+    <button class="ib desk" data-act="contact" aria-label="${t('contact')}" title="${t('contact')}">${icon('chat')}</button>
     <button class="ib desk" data-act="account" aria-label="${tm('account')}" title="${tm('account')}">${icon('user')}</button>
     <button class="ib desk" data-act="cart" aria-label="${t('cart')}">${icon('bag')}<b class="cartN"></b></button>
   </div><nav class="catnav"><div class="w">${['all', ...CATS].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div></nav></header>
@@ -94,7 +95,7 @@ function renderShop() {
     ${s.address ? `<div><h2>${t('where')}</h2><p style="white-space:pre-line">${esc(s.address)}</p></div>` : ''}
     <div><h2>${t('delivery')}</h2><p>${+s.shipping_lak ? `${t('ship')} ${show(s.shipping_lak)}` : tm('freeShip')}</p>${+s.free_ship_lak ? `<p>${t('freeOver', show(s.free_ship_lak))}</p>` : ''}</div>
   </div></footer>
-  <nav class="dock"><button data-act="top">${icon('home')}${tm('home')}</button><button data-act="favs">${icon('heart')}${tm('fav')}</button><button data-act="account">${icon('user')}${tm('account')}</button><button data-act="cart">${icon('bag')}${t('cart')}<b class="cartN"></b></button></nav>`;
+  <nav class="dock"><button data-act="top">${icon('home')}${tm('home')}</button><button data-act="favs">${icon('heart')}${tm('fav')}</button><button data-act="contact">${icon('chat')}${t('contact')}</button><button data-act="account">${icon('user')}${tm('account')}</button><button data-act="cart">${icon('bag')}${t('cart')}<b class="cartN"></b></button></nav>`;
   drawGrid(); saveCart(); runPromo();
 }
 // ป้ายโฆษณาด้านบน เลื่อนเองทุก 5 วินาที ปัดด้วยนิ้วได้
@@ -131,6 +132,7 @@ document.addEventListener('click', e => {
   else if (act === 'top') { favOnly = false; drawGrid(); scrollTo({top: 0, behavior: 'smooth'}) }
   else if (b.dataset.slide) { const tr = $('#track'); touched = Date.now(); tr.scrollTo({left: +b.dataset.slide * tr.clientWidth, behavior: 'smooth'}) }
   else if ('more' in b.dataset) { sortBy = b.dataset.more || 'rec'; if ($('#sortBy')) $('#sortBy').value = sortBy; drawGrid(); $('#list').scrollIntoView({behavior: 'smooth'}) }
+  else if (act === 'contact') contactDlg();
   else if (act === 'clear') { favOnly = false; query = fsize = fcolor = ''; cat = 'all'; renderShop() }
   else if (b.closest('.circles, .catnav, .hero2') && b.dataset.cat) $('#list').scrollIntoView({behavior: 'smooth'});
 });
@@ -139,3 +141,17 @@ document.addEventListener('change', e => {
   if (id === 'sortBy') sortBy = value; else if (id === 'fsize') fsize = value; else if (id === 'fcolor') fcolor = value; else return;
   drawGrid();
 });
+// ติดต่อร้านโดยตรง ใช้ข้อมูลจากหน้าตั้งค่าหลังบ้าน
+const intl = n => cleanPhone(n).replace('+', '').replace(/^0(?=[23]0)/, '856');
+function contactDlg() {
+  const s = SET, fb = /^https:\/\//.test(s.facebook) ? s.facebook : '';
+  const id = (fb.match(/profile\.php\?id=(\d+)/) || fb.match(/facebook\.com\/([\w.]+)\/?$/) || [])[1];
+  const link = (cls, href, label, sub) => `<a class="ct ${cls}" href="${esc(href)}"${href.startsWith('tel:') ? '' : ' target="_blank" rel="noopener"'}><b>${label}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</a>`;
+  const rows = [
+    s.whatsapp ? link('wa', 'https://wa.me/' + intl(s.whatsapp), 'WhatsApp', s.whatsapp) : '',
+    id ? link('ms', 'https://m.me/' + id, 'Messenger', '') : '',
+    fb ? link('fb', fb, 'Facebook', '') : '',
+    s.phone ? link('tel', 'tel:' + cleanPhone(s.phone), tm('callShop'), s.phone) : ''
+  ].join('');
+  dialog(head(t('contact')) + `<div class="stackv">${rows || `<p>${tm('noContact')}</p>`}${s.address ? `<p class="sm mute">${esc(s.address)}</p>` : ''}</div>`, true);
+}

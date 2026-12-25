@@ -31,7 +31,7 @@ const act = (btn, fn, msg = 'บันทึกแล้ว') => busy(btn, async
 function renderLogin() {
   let signup = false;
   const draw = () => {
-    $('#app').innerHTML = `<div class="login stackv"><img src="img/logo.png?v=3" alt="LERD BOR LA Review"><form class="panel stackv" id="lg"><h1>${signup ? 'สมัครบัญชีทีมงาน' : 'เข้าสู่ระบบทีมงาน'}</h1>
+    $('#app').innerHTML = `<div class="login stackv"><img src="img/logo.png?v=5" alt="LERD BOR LA Review"><form class="panel stackv" id="lg"><h1>${signup ? 'สมัครบัญชีทีมงาน' : 'เข้าสู่ระบบทีมงาน'}</h1>
       ${signup ? '<label class="f">ชื่อของคุณ<input name="name" id="lg-name" required></label>' : ''}
       <label class="f">อีเมล<input name="email" id="lg-email" type="email" required autocomplete="email"></label>
       <label class="f">รหัสผ่าน${signup ? ' (อย่างน้อย 8 ตัว)' : ''}<input name="password" id="lg-pass" type="password" required minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}"></label>
@@ -152,7 +152,7 @@ async function viewStock() {
   const vmap = new Map(prods.flatMap(p => p.variants.map(v => [v.id, [v, p]]))), low = lowList(prods), can = is('owner', 'stock', 'accountant');
   const total = [...vmap.values()].reduce((a, [v]) => a + v.stock, 0);
   page(`<div class="row sp"><h1>สต็อกตามรุ่น สี ไซซ์</h1><input id="sq" type="search" style="max-width:280px" placeholder="ค้นหารุ่นหรือรหัส" aria-label="ค้นหา" value="${esc(A.sq || '')}"></div>
-    <p>ในสต็อกรวม <b>${total}</b> คู่ · ใกล้หมดหรือหมด <b>${low.length}</b> แบบ (เหลือ ${A.set.low_stock} คู่หรือน้อยกว่า)${can ? ' · กดที่ตัวเลขเพื่อรับของเข้าหรือปรับยอด' : ''}</p>
+    <p>ในสต็อกรวม <b>${total}</b> ชิ้น · ใกล้หมดหรือหมด <b>${low.length}</b> แบบ (เหลือ ${A.set.low_stock} ชิ้นหรือน้อยกว่า)${can ? ' · กดที่ตัวเลขเพื่อรับของเข้าหรือปรับยอด' : ''}</p>
     <label class="c"><input type="checkbox" id="onlyLow"${A.onlyLow ? ' checked' : ''}> แสดงเฉพาะรุ่นที่ใกล้หมด</label><div id="sl" class="ords"></div>
     ${moves.length ? `<section class="panel"><h2>ความเคลื่อนไหวล่าสุด</h2><div class="scroll"><table><tr><th>เวลา</th><th>สินค้า</th><th>รายการ</th><th class="num">จำนวน</th><th class="num">คงเหลือ</th><th>โดย</th></tr>${moves.slice(0, 40).map(m => { const x = vmap.get(m.variant_id); return `<tr><td class="sm">${when(m.created_at)}</td><td>${x ? esc(vlabel(...x)) : ''}</td><td>${{receive: 'รับเข้า', sale: 'ขาย', cancel: 'คืนจากยกเลิก', adjust: 'ปรับยอด'}[m.kind]}<div class="sm mute">${esc(m.note)}</div></td><td class="num">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="num">${m.balance}</td><td class="sm">${esc(m.by_name || 'ลูกค้า')}</td></tr>` }).join('')}</table></div></section>` : ''}`);
   const draw = () => {
@@ -167,16 +167,16 @@ async function viewStock() {
 }
 function stockDlg(v, p, costs) {
   const money_ = is('owner', 'accountant');
-  const d = dialog(`${head(vlabel(v, p))}<p>คงเหลือ <b>${v.stock}</b> คู่${costs ? ` · ต้นทุนเฉลี่ย ${fmt(costs[v.id] || 0)}` : ''}</p>
-    <form class="stackv" id="rc"><h3>รับของเข้า</h3><div class="g2"><label class="f">จำนวน (คู่)<input name="qty" id="rc-q" type="number" min="1" required></label>${money_ ? `<label class="f">ต้นทุนต่อคู่<input name="cost" id="rc-c" type="number" min="0" step="any" placeholder="เว้นว่าง = เท่าเดิม"></label><label class="f">สกุลเงินที่ซื้อ<select name="cur" id="rc-u">${opts({THB: 'บาท', LAK: 'กีบ', USD: 'ดอลลาร์'})}</select></label>` : ''}</div><label class="f">หมายเหตุ<input name="note" id="rc-n" placeholder="เช่น ล็อตจากร้านส่ง"></label><button class="main">รับเข้าสต็อก</button></form>
-    ${is('owner', 'stock') ? `<form class="stackv" id="ad"><h3>ปรับยอดตามที่นับจริง</h3><div class="g2"><label class="f">นับได้ (คู่)<input name="n" id="ad-n" type="number" min="0" required></label><label class="f">เหตุผล<input name="note" id="ad-r" required></label></div><button>ปรับยอด</button></form>` : ''}<p class="err"></p>`, true);
+  const d = dialog(`${head(vlabel(v, p))}<p>คงเหลือ <b>${v.stock}</b> ชิ้น${costs ? ` · ต้นทุนเฉลี่ย ${fmt(costs[v.id] || 0)}` : ''}</p>
+    <form class="stackv" id="rc"><h3>รับของเข้า</h3><div class="g2"><label class="f">จำนวน (ชิ้น)<input name="qty" id="rc-q" type="number" min="1" required></label>${money_ ? `<label class="f">ต้นทุนต่อชิ้น<input name="cost" id="rc-c" type="number" min="0" step="any" placeholder="เว้นว่าง = เท่าเดิม"></label><label class="f">สกุลเงินที่ซื้อ<select name="cur" id="rc-u">${opts({THB: 'บาท', LAK: 'กีบ', USD: 'ดอลลาร์'})}</select></label>` : ''}</div><label class="f">หมายเหตุ<input name="note" id="rc-n" placeholder="เช่น ล็อตจากร้านส่ง"></label><button class="main">รับเข้าสต็อก</button></form>
+    ${is('owner', 'stock') ? `<form class="stackv" id="ad"><h3>ปรับยอดตามที่นับจริง</h3><div class="g2"><label class="f">นับได้ (ชิ้น)<input name="n" id="ad-n" type="number" min="0" required></label><label class="f">เหตุผล<input name="note" id="ad-r" required></label></div><button>ปรับยอด</button></form>` : ''}<p class="err"></p>`, true);
   $('#rc', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.receive(v.id, +f.qty, f.cost ? +f.cost : null, f.cur || 'LAK', f.note), 'รับของเข้าแล้ว') };
   if ($('#ad', d)) $('#ad', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.adjust(v.id, +f.n, f.note), 'ปรับยอดแล้ว') };
 }
 
 async function viewProducts() {
   const prods = await api.products();
-  page(`<div class="row sp"><h1>สินค้า ${prods.length} รุ่น</h1><button class="main" id="newP">เพิ่มรุ่นใหม่</button></div><div class="grid">${prods.map(p => `<button class="card" data-ed="${p.id}"><span class="pic">${picture(p)}${p.active ? '' : '<em>ซ่อนอยู่</em>'}</span><span><b>${esc(p.code)}</b> ${esc(p.name)}</span><span class="price">${fmt(p.price_lak)}</span><span class="sm mute">${p.variants.filter(v => v.active).reduce((a, v) => a + v.stock, 0)} คู่ในสต็อก</span></button>`).join('') || '<p class="empty">ยังไม่มีสินค้า กด "เพิ่มรุ่นใหม่" เพื่อเริ่ม</p>'}</div>`);
+  page(`<div class="row sp"><h1>สินค้า ${prods.length} รุ่น</h1><button class="main" id="newP">เพิ่มรุ่นใหม่</button></div><div class="grid">${prods.map(p => `<button class="card" data-ed="${p.id}"><span class="pic">${picture(p)}${p.active ? '' : '<em>ซ่อนอยู่</em>'}</span><span><b>${esc(p.code)}</b> ${esc(p.name)}</span><span class="price">${fmt(p.price_lak)}</span><span class="sm mute">${p.variants.filter(v => v.active).reduce((a, v) => a + v.stock, 0)} ชิ้นในสต็อก</span></button>`).join('') || '<p class="empty">ยังไม่มีสินค้า กด "เพิ่มรุ่นใหม่" เพื่อเริ่ม</p>'}</div>`);
   $('#newP').onclick = () => productForm();
   $$('[data-ed]').forEach(b => b.onclick = () => productForm(prods.find(p => p.id === +b.dataset.ed)));
 }
@@ -192,19 +192,20 @@ function productForm(p) {
   if (!colors.length) colors.push({color: '', hex: '#1d1a1c'});
   let image = p?.image_url || '';
   const d = dialog(`${head(p ? 'แก้ไข ' + p.code : 'เพิ่มรุ่นใหม่')}<form class="stackv" id="pf">
-    <div class="g2"><label class="f">รหัสรุ่น<input name="code" id="p-code" required value="${esc(p?.code)}" placeholder="HL03"></label><label class="f">ชื่อรุ่น<input name="name" id="p-name" required value="${esc(p?.name)}"></label><label class="f">ชื่อภาษาลาว<input name="name_lo" id="p-lo" value="${esc(p?.name_lo)}"></label>
+    <div class="g2"><label class="f">รหัสรุ่น<input name="code" id="p-code" required value="${esc(p?.code)}" placeholder="เช่น HL03, DR01, BG01"></label><label class="f">ชื่อรุ่น<input name="name" id="p-name" required value="${esc(p?.name)}"></label><label class="f">ชื่อภาษาลาว<input name="name_lo" id="p-lo" value="${esc(p?.name_lo)}"></label>
     <label class="f">หมวด<select name="category" id="p-cat">${opts(Object.fromEntries(CATS.map(c => [c, L.th[c]])), p?.category)}</select></label><label class="f">ราคาขาย (กีบ)<input name="price_lak" id="p-price" type="number" min="1" step="any" required value="${p ? +p.price_lak : ''}"></label><label class="f">ราคาเดิมก่อนลด (กีบ)<input name="old_price_lak" id="p-old" type="number" min="1" step="any" value="${p?.old_price_lak ? +p.old_price_lak : ''}"></label>
-    ${is('owner') ? `<label class="f">ต้นทุนต่อคู่ของสี/ไซซ์ที่เพิ่มใหม่ (กีบ)<input name="cost_lak" id="p-cost" type="number" min="0" step="any"></label>` : ''}</div>
+    ${is('owner') ? `<label class="f">ต้นทุนต่อชิ้นของสี/ไซซ์ที่เพิ่มใหม่ (กีบ)<input name="cost_lak" id="p-cost" type="number" min="0" step="any"></label>` : ''}</div>
     <label class="f">รายละเอียด<textarea name="description" id="p-desc">${esc(p?.description)}</textarea></label>
     <label class="f">รูปสินค้า (ถ้าไม่ใส่จะใช้ภาพวาด)<input type="file" id="p-img" accept="image/*"></label>
     <div><b>สี</b><div id="cl" class="stackv"></div><button type="button" class="small" id="addC">เพิ่มสี</button></div>
-    <label class="f">ไซซ์ (คั่นด้วยเว้นวรรค)<input name="sizes" id="p-sizes" required value="${esc(uniq(vs.map(v => v.size)).sort(sizeSort).join(' ') || '36 37 38 39 40')}"></label>
+    <label class="f">ไซซ์ (คั่นด้วยเว้นวรรค)<input name="sizes" id="p-sizes" required value="${esc(uniq(vs.map(v => v.size)).sort(sizeSort).join(' ') || sizesFor(p?.category || CATS[0]))}"></label>
     <label class="c"><input type="checkbox" name="active" id="p-active"${p?.active === false ? '' : ' checked'}> แสดงในหน้าร้าน</label><p class="err" role="alert"></p><button class="main">บันทึกสินค้า</button></form>`);
   const drawC = () => {
     $('#cl').innerHTML = colors.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input type="color" data-i="${i}" data-k="hex" value="${hex(c.hex)}" aria-label="เฉดสี"><input data-i="${i}" data-k="color" value="${esc(c.color)}" placeholder="ชื่อสี เช่น ดำ" required aria-label="ชื่อสี"><button type="button" class="small danger" data-rm="${i}"${colors.length < 2 ? ' disabled' : ''}>เอาออก</button></div>`).join('');
     $$('#cl input').forEach(e => e.oninput = () => colors[e.dataset.i][e.dataset.k] = e.value);
     $$('[data-rm]').forEach(b => b.onclick = () => { colors.splice(+b.dataset.rm, 1); drawC() });
   };
+  if (!p) $('#p-cat').onchange = e => { $('#p-sizes').value = sizesFor(e.target.value) };
   drawC(); $('#addC').onclick = () => { colors.push({color: '', hex: '#f0508a'}); drawC() };
   $('#p-img', d).onchange = e => e.target.files[0] && busy($('#pf .main'), async () => { image = await api.upload(await shrink(e.target.files[0])); toast('อัปโหลดรูปแล้ว กดบันทึกสินค้าด้วย') });
   $('#pf', d).onsubmit = e => {
@@ -228,7 +229,7 @@ async function viewReport() {
     <section class="panel"><h2>ยอดขายรายวัน (กีบ)</h2><p class="tip sm" id="tip">สูงสุด ${fmt(Math.max(0, ...days.map(d => d.v)))} · ชี้หรือแตะแท่งเพื่อดูยอดและกำไรขั้นต้น</p><div class="days">${days.map(d => `<span tabindex="0" data-tip="${short(d.d)}: ขาย ${fmt(d.v)} กำไรขั้นต้น ${fmt(d.p)}" aria-label="${short(d.d)} ${fmt(d.v)}"><i style="height:${d.v / max * 100}%"></i></span>`).join('')}</div><div class="row sp sm mute"><span>${short(days[0]?.d || A.from)}</span><span>${short(days.at(-1)?.d || A.to)}</span></div></section>
     <div class="g2"><section class="panel"><h2>ช่องทางขาย</h2>${bars(r.by_channel, x => CH[x.k] + ' (' + x.n + ')', x => +x.v)}</section><section class="panel"><h2>ค่าใช้จ่ายตามหมวด</h2>${bars(r.by_expense, x => x.k, x => +x.v)}</section>
     <section class="panel"><h2>เงินที่รับตามสกุล</h2>${r.by_currency.map(x => `<div class="row sp"><span>${{LAK: 'กีบ', THB: 'บาท', USD: 'ดอลลาร์'}[x.k]} (${x.n} บิล)</span><b class="num">${fmt(x.v, x.k)}</b></div>`).join('') || '<p class="mute">ยังไม่มีข้อมูล</p>'}</section></div>
-    <section class="panel"><h2>รุ่นขายดี</h2><div class="scroll"><table><tr><th>รุ่น</th><th class="num">คู่</th><th class="num">ยอดขาย</th><th class="num">กำไร</th></tr>${r.top.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${fmt(x.sales)}</td><td class="num">${fmt(x.profit)}</td></tr>`).join('')}</table></div><p class="sm mute">ยอดขายรายรุ่นยังไม่หักส่วนลดท้ายบิล</p></section>`);
+    <section class="panel"><h2>รุ่นขายดี</h2><div class="scroll"><table><tr><th>รุ่น</th><th class="num">ชิ้น</th><th class="num">ยอดขาย</th><th class="num">กำไร</th></tr>${r.top.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${fmt(x.sales)}</td><td class="num">${fmt(x.profit)}</td></tr>`).join('')}</table></div><p class="sm mute">ยอดขายรายรุ่นยังไม่หักส่วนลดท้ายบิล</p></section>`);
   $$('[data-r]').forEach(b => b.onclick = () => { [A.from, A.to] = b.dataset.r.split('|'); viewReport() });
   for (const k of ['from', 'to']) $('#r-' + k).onchange = e => { if (!e.target.value) return; A[k] = e.target.value; if (A.from > A.to) A.from = A.to = e.target.value; viewReport() };
   $$('[data-tip]').forEach(s => s.onpointerenter = s.onfocus = s.onclick = () => $('#tip').textContent = s.dataset.tip);
@@ -255,7 +256,7 @@ async function viewSettings() {
   const txt = (k, n) => `<label class="f">${n}<input name="${k}" id="set-${k}" value="${esc(s[k])}"></label>`;
   const area = (k, n) => `<label class="f">${n}<textarea name="${k}" id="set-${k}">${esc(s[k])}</textarea></label>`;
   page(`<h1>ตั้งค่า</h1><form class="panel stackv" id="st"><h2>อัตราแลกเปลี่ยน</h2><div class="g2">${num('thb_lak', '1 บาท = กี่กีบ', 'min="1"')}${num('usd_lak', '1 ดอลลาร์ = กี่กีบ', 'min="1"')}</div><p class="sm mute">ใช้กับออเดอร์ใหม่เท่านั้น บิลเก่าเก็บเรตเดิมไว้</p>
-    ${o ? `<h2>ค่าส่งและสต็อก</h2><div class="g2">${num('shipping_lak', 'ค่าส่ง (กีบ)')}${num('free_ship_lak', 'ซื้อครบเท่านี้ส่งฟรี (0 = ไม่มี)')}${num('low_stock', 'เตือนเมื่อเหลือไม่เกิน (คู่)', 'step="1"')}</div><h2>ข้อมูลร้านที่ลูกค้าเห็น</h2><div class="g2">${txt('phone', 'เบอร์โทร')}${txt('whatsapp', 'เบอร์ WhatsApp (ขึ้นต้น 856)')}${txt('facebook', 'ลิงก์เพจ Facebook (https://...)')}</div>${area('address', 'ที่ตั้งร้าน')}${area('bank_info', 'บัญชีธนาคารรับโอน (ลูกค้าเห็นหลังสั่ง)')}` : ''}<p class="err"></p><div><button class="main">บันทึกการตั้งค่า</button></div></form>`);
+    ${o ? `<h2>ค่าส่งและสต็อก</h2><div class="g2">${num('shipping_lak', 'ค่าส่ง (กีบ)')}${num('free_ship_lak', 'ซื้อครบเท่านี้ส่งฟรี (0 = ไม่มี)')}${num('low_stock', 'เตือนเมื่อเหลือไม่เกิน (ชิ้น)', 'step="1"')}</div><h2>ข้อมูลร้านที่ลูกค้าเห็น</h2><div class="g2">${txt('phone', 'เบอร์โทร')}${txt('whatsapp', 'เบอร์ WhatsApp (ขึ้นต้น 856)')}${txt('facebook', 'ลิงก์เพจ Facebook (https://...)')}</div>${area('address', 'ที่ตั้งร้าน')}${area('bank_info', 'บัญชีธนาคารรับโอน (ลูกค้าเห็นหลังสั่ง)')}` : ''}<p class="err"></p><div><button class="main">บันทึกการตั้งค่า</button></div></form>`);
   $('#st').onsubmit = e => { e.preventDefault(); const f = formData(e.target); for (const k of ['thb_lak', 'usd_lak', 'shipping_lak', 'free_ship_lak', 'low_stock']) if (k in f) f[k] = +f[k]; act(e.submitter, () => api.saveSettings(f)) };
 }
 const VIEWS = {orders: viewOrders, jobs: viewJobs, pos: viewPos, stock: viewStock, products: viewProducts, report: viewReport, expenses: viewExpenses, team: viewTeam, settings: viewSettings};

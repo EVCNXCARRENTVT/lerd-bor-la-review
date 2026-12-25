@@ -44,8 +44,18 @@ function errText(e) {
 
 // ภาพวาดรองเท้า ใช้เมื่อสินค้ายังไม่มีรูปถ่าย
 let shoeN = 0;
+const GOODS = {
+  dress: 'M118 14L130 14C134 30 156 30 160 14L172 14 180 62 164 74 208 172H82L126 74 110 62Z',
+  tops: 'M108 24L128 16C132 34 158 34 162 16L182 24 226 62 206 88 188 76V166H102V76L84 88 64 62Z',
+  bottoms: 'M110 18H180L196 172H160L145 70 130 172H94Z',
+  bags: 'M80 72H210L226 170H64ZM112 72C112 4 178 4 178 72H164C164 26 126 26 126 72Z',
+  accessories: 'M145 40A62 62 0 1 0 145.1 40ZM145 58A44 44 0 1 1 144.9 58ZM145 10L162 30 145 50 128 30Z',
+  beauty: 'M122 80H168V172H122ZM128 60H162V80H128ZM130 60V30L160 14V60ZM188 120H212V172H188Z',
+  other: 'M70 62H220V172H70ZM60 40H230V66H60ZM134 40H156V172H134Z'
+};
 function shoe(type, color) {
   const c = hex(color), id = 'sh' + (++shoeN);
+  if (GOODS[type]) return `<svg viewBox="0 0 290 190" aria-hidden="true"><ellipse cx="145" cy="176" rx="90" ry="6" fill="#0002"/><path d="${GOODS[type]}" fill="${c}" fill-rule="evenodd"/></svg>`;
   const S = {
     heels: ['M22 157C44 141 74 133 100 121 132 127 172 95 200 47 213 28 240 27 249 44 257 62 256 76 250 88 226 91 206 106 181 131 160 151 140 165 110 166L38 167C22 167 14 163 22 157Z',
       '<path d="M224 97C236 112 238 140 240 171L248 171C250 138 254 112 252 80Z" fill="#c9962f"/>', '<path d="M104 122C134 126 172 96 202 48 190 88 152 134 112 140 100 140 96 130 104 122Z" fill="#0003"/>'],
@@ -66,4 +76,5 @@ function shoe(type, color) {
 const picture = (p, color) => imgUrl(p.image_url) ? `<img src="${imgUrl(p.image_url)}" alt="" loading="lazy">` : shoe(p.category, color || p.variants.find(v => v.active !== false)?.hex);
 const uniq = a => [...new Set(a)];
 const sizeSort = (a, b) => a.localeCompare(b, 'en', {numeric: true});
-const CATS = ['heels', 'sandals', 'flats', 'sneakers', 'boots', 'wedges'];
+const SHOES = ['heels', 'sandals', 'flats', 'sneakers', 'boots', 'wedges'], CATS = [...SHOES, 'dress', 'tops', 'bottoms', 'bags', 'accessories', 'beauty', 'other'];
+const sizesFor = c => SHOES.includes(c) ? '36 37 38 39 40' : ['dress', 'tops', 'bottoms'].includes(c) ? 'S M L XL' : 'ฟรีไซซ์';

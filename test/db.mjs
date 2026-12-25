@@ -194,4 +194,14 @@ await db.exec("update private.notify set hour=extract(hour from now() at time zo
 await db.query('select private.notify_tick()');await db.query('select private.notify_tick()');
 assert.equal((await db.query('select count(*)::int c from net.sent')).rows[0].c,2);
 ok('สรุปรายวันส่งเข้า LINE วันละครั้ง');
+await db.exec('reset role');
+await db.exec("create function net.http_get(url text, params jsonb) returns bigint language sql as $f$ insert into net.sent(url,body) values (url,params) returning id::bigint $f$;");
+await db.exec(fs.readFileSync(new URL('../db/notify_wa.sql',import.meta.url),'utf8'));
+await bad(f('owner','set_notify','whatsapp','k','020 1234',21,true),/bad_input/);
+await f('owner','set_notify','whatsapp','','+856 20 77606261',21,true);
+assert.equal((await f('owner','get_notify')).has_token,false);
+await f('owner','set_notify','whatsapp','123456','+8562077606261',21,true);await f('owner','test_notify');
+await db.exec('reset role');
+assert.equal((await db.query('select body from net.sent order by id desc limit 1')).rows[0].body.apikey,'123456');
+ok('ส่งสรุปเข้า WhatsApp ได้');
 console.log(n,'passed');

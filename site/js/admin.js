@@ -458,17 +458,21 @@ async function viewSettings() {
   if (o) await notifyPanel();
   $('#st').onsubmit = e => { e.preventDefault(); const f = formData(e.target); for (const k of ['thb_lak', 'usd_lak', 'shipping_lak', 'free_ship_lak', 'low_stock']) if (k in f) f[k] = +f[k]; act(e.submitter, () => api.saveSettings(f)) };
 }
-async function notifyPanel() {
-  const n = await api.getNotify();
-  $('#st').insertAdjacentHTML('afterend', `<form class="panel stackv" id="nt"><h2>ส่งสรุปรายรับเข้า LINE ทุกวัน</h2>
-    <ol class="sm"><li>เปิด <a href="https://manager.line.biz" target="_blank" rel="noopener">manager.line.biz</a> สร้างบัญชีทางการของร้าน (ฟรี) แล้วเปิดใช้ Messaging API ในเมนูตั้งค่า</li><li>เปิด <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers</a> เลือกบัญชีนั้น แท็บ Messaging API กดออก Channel access token และสแกน QR เพิ่มเป็นเพื่อน</li><li>แท็บ Basic settings คัดลอก "Your user ID" (ขึ้นต้นด้วย U)</li><li>วางสองค่าด้านล่าง กดบันทึก แล้วกดส่งทดสอบ</li></ol>
-    <label class="f">Channel access token<input type="password" id="nt-t" name="token" autocomplete="off" placeholder="${n.has_token ? 'บันทึกไว้แล้ว เว้นว่างถ้าไม่เปลี่ยน' : ''}"></label>
-    <label class="f">Your user ID<input id="nt-u" name="user" autocomplete="off" value="${esc(n.line_user)}" pattern="U[0-9a-f]{32}"></label>
+async function notifyPanel(pick) {
+  const n = await api.getNotify(), ch = pick || n.channel || 'whatsapp', wa = ch === 'whatsapp', same = ch === (n.channel || 'whatsapp');
+  $('#nt')?.remove();
+  $('#st').insertAdjacentHTML('afterend', `<form class="panel stackv" id="nt"><h2>ส่งสรุปรายรับทุกวัน</h2>
+    <label class="f">ส่งทาง<select id="nt-ch"><option value="whatsapp"${wa ? ' selected' : ''}>WhatsApp</option><option value="line"${wa ? '' : ' selected'}>LINE</option></select></label>
+    ${wa ? `<ol class="sm"><li>บันทึกเบอร์ <b>+34 610 06 85 06</b> (บอท CallMeBot) ไว้ในมือถือ</li><li>ส่งข้อความนี้ให้เบอร์นั้นทาง WhatsApp: <b>I allow callmebot to send me messages</b></li><li>บอทจะตอบรหัส apikey กลับมา (ถ้าเกิน 2 นาทีไม่ตอบ ให้ลองใหม่พรุ่งนี้)</li><li>ใส่เบอร์ของคุณและ apikey ด้านล่าง กดบันทึก แล้วกดส่งทดสอบ</li></ol><p class="sm mute">CallMeBot เป็นบริการฟรีของบุคคลภายนอก สำหรับใช้ส่วนตัว ข้อความสรุปยอดจะผ่านระบบของเขา</p>`
+    : `<ol class="sm"><li>เปิด <a href="https://manager.line.biz" target="_blank" rel="noopener">manager.line.biz</a> สร้างบัญชีทางการ แล้วเปิดใช้ Messaging API</li><li>เปิด <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers</a> กดออก Channel access token และเพิ่มบัญชีนั้นเป็นเพื่อน</li><li>แท็บ Basic settings คัดลอก "Your user ID"</li><li>วางสองค่าด้านล่าง กดบันทึก แล้วกดส่งทดสอบ</li></ol>`}
+    <label class="f">${wa ? 'เบอร์ WhatsApp ของคุณ (ขึ้นต้น +856)' : 'Your user ID'}<input id="nt-u" name="user" autocomplete="off" value="${same ? esc(n.line_user) : ''}" placeholder="${wa ? '+85620XXXXXXXX' : 'U...'}" required></label>
+    <label class="f">${wa ? 'apikey' : 'Channel access token'}<input type="password" id="nt-t" name="token" autocomplete="off" placeholder="${same && n.has_token ? 'บันทึกไว้แล้ว เว้นว่างถ้าไม่เปลี่ยน' : ''}"></label>
     <label class="f">ส่งเวลา (เวลาเวียงจันทน์)<select id="nt-h" name="hour">${Array.from({length: 24}, (_, h) => `<option value="${h}"${h === n.hour ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></label>
-    <label class="row"><input type="checkbox" id="nt-on" style="width:auto"${n.enabled ? ' checked' : ''}> เปิดส่งอัตโนมัติ</label>
-    ${n.last_code ? `<p class="sm ${n.last_code === 200 ? 'mute' : 'err'}">ส่งล่าสุด: ${n.last_code === 200 ? 'สำเร็จ' : 'LINE ไม่รับ (' + n.last_code + ') ตรวจ token และ user ID'}</p>` : ''}
+    <label class="row"><input type="checkbox" id="nt-on" style="width:auto"${n.enabled || !n.has_token ? ' checked' : ''}> เปิดส่งอัตโนมัติ</label>
+    ${n.last_code && n.last_code >= 300 ? `<p class="sm err">ส่งล่าสุดไม่สำเร็จ (${n.last_code}) ตรวจเบอร์และรหัส</p>` : ''}
     <p class="err" role="alert"></p><div class="row"><button class="main">บันทึก</button><button type="button" id="nt-test">ส่งทดสอบ</button></div></form>`);
-  $('#nt').onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.setNotify(f.token || '', f.user.trim(), +f.hour, $('#nt-on').checked)) };
-  $('#nt-test').onclick = e => busy(e.target, async () => { await api.testNotify(); toast('ส่งแล้ว ดูใน LINE ถ้าไม่เข้าให้กดโหลดหน้าใหม่เพื่อดูผล') });
+  $('#nt-ch').onchange = e => notifyPanel(e.target.value);
+  $('#nt').onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.setNotify(ch, f.token || '', f.user.trim(), +f.hour, $('#nt-on').checked)) };
+  $('#nt-test').onclick = e => busy(e.target, async () => { await api.testNotify(); toast('สั่งส่งแล้ว ดูในแชตของคุณ') });
 }
 const VIEWS = {orders: viewOrders, jobs: viewJobs, pos: viewPos, stock: viewStock, products: viewProducts, report: viewReport, expenses: viewExpenses, team: viewTeam, customers: viewCustomers, settings: viewSettings};

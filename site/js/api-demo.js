@@ -88,9 +88,14 @@ function demoApi() {
     login(ph, pin) { const c = (S.customers || []).find(c => c.phone === cleanPhone(ph) && c.pin === pin); return c ? enter(c) : {error: 'bad_login'} },
     account(t) {
       const c = who(t); if (!c) return null;
-      return clone({name: c.name, phone: c.phone, address: c.address, orders: S.orders.filter(o => o.customer_id === c.id).map(o => ({...o, items: o.items.map(i => { const pid = V(i.variant_id)[1]?.id; return {...i, product_id: pid, reviewed: (V(i.variant_id)[1]?.reviews || []).some(r => r.order_id === o.id)} })}))});
+      return clone({name: c.name, phone: c.phone, address: c.address, orders: S.orders.filter(o => o.customer_id === c.id).map(o => ({...o, has_slip: !!o.slip_path, items: o.items.map(i => { const pid = V(i.variant_id)[1]?.id; return {...i, product_id: pid, reviewed: (V(i.variant_id)[1]?.reviews || []).some(r => r.order_id === o.id)} })}))});
     },
     saveAccount(t, name, address) { const c = who(t); if (!c) fail('login_again'); Object.assign(c, {name, address}) },
+    cancelOrder(t, oid) {
+      const c = who(t); if (!c) fail('login_again'); const o = S.orders.find(o => o.id === oid && o.customer_id === c.id); if (!o) fail('not_found');
+      if (o.status !== 'new' || o.pay_status !== 'unpaid' || o.slip_path) fail('bad_status');
+      o.items.forEach(i => move(i.variant_id, 'cancel', i.qty, o.no)); o.status = 'cancelled';
+    },
     logout(t) { const c = who(t); if (c) delete c.token },
     addReview(p) {
       const o = S.orders.find(o => o.no === p.no && o.phone === cleanPhone(p.phone)), pr = S.products.find(x => x.id === p.product_id);

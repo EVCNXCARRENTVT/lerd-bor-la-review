@@ -154,4 +154,16 @@ assert.equal(await f('stock','add_sizes',pidA,'ดำ',JSON.stringify(['45','46'
 await db.exec('reset role');
 assert.equal((await db.query("select stock from variants where product_id=$1 and size='45'",[pidA])).rows[0].stock,3);
 ok('พนักงานสต็อกเพิ่มไซซ์และจำนวนได้');
+await db.exec('reset role');
+await db.exec(fs.readFileSync(new URL('../db/cancel.sql',import.meta.url),'utf8'));
+await db.exec("update variants set stock=50; update orders set status='delivered' where status='new'");
+const c_vv=(await db.query('select id from variants where active limit 1')).rows[0].id;
+const c_tk=(await f(null,'customer_register','ยกเลิก ทดสอบ','02011112222','123456')).token;
+const c_mk=await f(null,'place_order',JSON.stringify({name:'ยกเลิก ทดสอบ',phone:'02011112222',address:'เวียงจันทน์ 01',pay_method:'cod',currency:'LAK',token:c_tk,items:[{variant_id:c_vv,qty:2}]}));
+const c_oid=(await f(null,'customer_me',c_tk)).orders.find(o=>o.no===c_mk.no).id;
+await bad(f(null,'customer_cancel','x',c_oid),/login_again/);
+await f(null,'customer_cancel',c_tk,c_oid);await bad(f(null,'customer_cancel',c_tk,c_oid),/bad_status/);
+await db.exec('reset role');
+assert.equal((await db.query('select stock from variants where id=$1',[c_vv])).rows[0].stock,50);
+ok('ลูกค้ายกเลิกออเดอร์ของตัวเองและสต็อกคืน');
 console.log(n,'passed');

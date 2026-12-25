@@ -34,7 +34,9 @@ function liveApi(cfg) {
     report: (a, b) => rpc('report', {p_from: a, p_to: b}),
     expenses: async (a, b) => un(await sb.from('expenses').select('*').gte('spent_on', a).lte('spent_on', b).order('spent_on', {ascending: false}).limit(500)),
     addExpense: p => rpc('add_expense', {p}), delExpense: id => rpc('delete_expense', {p_id: id}),
-    saveSettings: p => rpc('save_settings', {p}),
+    saveSettings: p => rpc('save_settings', {p}), setQr: url => rpc('set_payment_qr', {p_url: url}),
+    async uploadSlip(blob) { const path = crypto.randomUUID() + '.jpg'; un(await sb.storage.from('slips').upload(path, blob, {contentType: 'image/jpeg'})); return path },
+    slipUrl: async path => un(await sb.storage.from('slips').createSignedUrl(path, 300)).signedUrl,
     staff: async () => un(await sb.from('staff').select('*').order('created_at')), setStaff: (u, n, r) => rpc('set_staff', {p_user: u, p_name: n, p_role: r}),
     async upload(blob) {
       const path = crypto.randomUUID() + '.jpg'; un(await sb.storage.from('products').upload(path, blob, {contentType: 'image/jpeg', cacheControl: '31536000'}));

@@ -6,7 +6,7 @@ const L = {
 };
 let lang = mem.get('lbl-lang', 'th'), cur = mem.get('lbl-cur', 'LAK'), cart = mem.get('lbl-cart', []), cat = 'all', query = '', SET, PRODS = [];
 const t = (k, n) => (L[lang]?.[k] ?? L.th[k] ?? k).replace('{n}', n);
-const shopErr = e => { const m = String(e?.message); const k = ['phone_used', 'bad_login', 'locked'].find(k => m.includes(k)); if (k) return tm(k); return m.includes('out_of_stock') ? t('out') + (m.split('out_of_stock:')[1] || '') : m.includes('too_many') ? t('many') : t('fail') };
+const shopErr = e => { const m = String(e?.message); const k = ['phone_used', 'bad_login', 'locked'].find(k => m.includes(k)); if (k) return tm(k); if (m.includes('slip_required')) return tm('needSlip'); return m.includes('out_of_stock') ? t('out') + (m.split('out_of_stock:')[1] || '') : m.includes('too_many') ? t('many') : t('fail') };
 const pname = p => lang === 'lo' && p.name_lo ? p.name_lo : p.name;
 const live = p => p.variants.filter(v => v.active);
 const find = vid => { for (const p of PRODS) { const v = live(p).find(v => v.id === vid); if (v) return [v, p] } return null };

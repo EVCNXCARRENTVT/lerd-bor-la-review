@@ -7,6 +7,7 @@ create function auth.uid() returns uuid language sql stable as $$ select nullif(
 await db.exec('create schema extensions; create extension pgcrypto schema extensions; grant usage on schema extensions to anon,authenticated;');
 await db.exec(fs.readFileSync(new URL('../db/schema.sql',import.meta.url),'utf8'));
 await db.exec(fs.readFileSync(new URL('../db/customers.sql',import.meta.url),'utf8'));
+await db.exec(fs.readFileSync(new URL('../db/payment.sql',import.meta.url),'utf8'));
 const U={}; for(const r of ['owner','sales','stock','accountant','driver','pending','driver2']){
  U[r]=(await db.query(`insert into auth.users(email) values($1) returning id`,[r+'@x'])).rows[0].id;
  await db.query(`update public.staff set role=$1 where user_id=$2`,[r.replace('2',''),U[r]]);}
@@ -91,4 +92,13 @@ await bad(as('anon','select order_id from reviews'),/permission denied/);
 await f('owner','set_review',rs[0].id,false); assert.equal((await as('anon','select id from reviews')).length,0);
 await f('owner','set_product_images',pid,['https://a/1.jpg']);
 ok('รีวิวได้เฉพาะผู้ซื้อที่ได้รับของ และเจ้าของซ่อนได้');
+await f('stock','adjust_stock',V[1],2,'นับ');
+await bad(f('sales','set_payment_qr','https://a/q.jpg'),/forbidden/); await f('owner','set_payment_qr','https://a/q.jpg');
+const tc={...cust,phone:'02066666666',pay_method:'transfer',items:[{variant_id:V[1],qty:1}]};
+await bad(f('anon','place_order',tc),/slip_required/); await bad(f('anon','place_order',{...tc,slip:'../x'}),/slip_required/);
+assert.equal(await stock(V[1]),2);
+const o4=await f('anon','place_order',{...tc,slip:'123e4567-e89b-12d3-a456-426614174000.jpg'});
+assert.equal((await db.query('select slip_path from orders where no=$1',[o4.no])).rows[0].slip_path.length,40);
+assert.equal((await db.query('select pay_status from orders where no=$1',[o4.no])).rows[0].pay_status,'unpaid');
+ok('โอนก่อนต้องแนบสลิป และยังไม่นับว่าจ่ายจนกว่าร้านตรวจ');
 console.log(n,'passed');

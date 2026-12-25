@@ -10,12 +10,13 @@ await pg.click('.card >> nth=0'); await pg.click('[data-s]:not([disabled]) >> nt
 await pg.selectOption('#cur','THB'); await pg.click('.top [data-act=account]'); await pg.click('#sw'); await pg.fill('#ac-name','Noy Test'); await pg.fill('#ac-phone','020 5555 9999'); await pg.fill('#ac-pin','123456'); await pg.click('#ac button'); await pg.waitForSelector('#pr'); await shot('2b-account'); await pg.click('#dlg [data-close]');
 await pg.click('[data-act=cart] >> nth=0'); await pg.click('#next');
 await pg.fill('#co-name','Noy Test'); await pg.fill('#co-phone','020 5555 9999'); await pg.fill('#co-address','Vientiane test road'); await shot('3-cart');
-await pg.click('#co button.main'); await pg.waitForSelector('text=สั่งซื้อสำเร็จ'); const no=await pg.locator('#dlg p').nth(1).innerText(); console.log('order',no,await pg.locator('#dlg .price').innerText()); await pg.click('[data-close]');
+await pg.click('#co button.main'); await pg.click('[value=transfer]'); await pg.setInputFiles('#slip',new URL('../site/look/9.jpg',import.meta.url).pathname); await shot('3b-pay'); await pg.click('#pay button.main'); await pg.waitForSelector('text=สั่งซื้อสำเร็จ'); const no=await pg.locator('#dlg p').nth(1).innerText(); console.log('order',no,await pg.locator('#dlg .price').innerText()); await pg.click('[data-close]');
 await pg.click('.top [data-act=account]'); await pg.waitForSelector('#pr'); await pg.click('#lo'); await pg.click('.top [data-act=account]'); await pg.click('#byNo'); await pg.fill('#tk-no',no); await pg.fill('#tk-phone','02055559999'); await pg.click('#tk button'); await pg.waitForSelector('.steps'); await pg.click('[data-close]');
 const ok=async()=>{await pg.waitForTimeout(350)};
 const role=async r=>{await pg.selectOption('#demoRole',r);await ok()};
 await pg.goto(U+'#admin'); await pg.waitForSelector('.ord'); await shot('4-orders');
 const card=()=>pg.locator('.ord',{hasText:no});
+await card().locator('[data-slip]').click(); await pg.waitForSelector('#dlg img.qr'); await pg.click('#dlg [data-close]');
 await card().locator('[data-do=confirmed]').click(); await ok();
 await role('stock'); await card().locator('[data-do=packed]').click(); await ok();
 await card().locator('[data-do=ship]').click(); await pg.selectOption('#sf-d','u-driver'); await pg.click('#sf button.main'); await ok();
@@ -30,7 +31,7 @@ await pg.click('[data-tab=stock]'); await pg.waitForSelector('[data-st]'); const
 await pg.click('[data-tab=products]'); await pg.click('#newP'); await pg.fill('#p-code','HL99'); await pg.fill('#p-name','ทดสอบรุ่นใหม่'); await pg.fill('#p-price','300000'); await pg.fill('#cl input[data-k=color]','ดำ'); await pg.click('#pf button.main'); await pg.waitForSelector('text=HL99'); 
 await pg.click('[data-ed] >> nth=0'); await pg.setInputFiles('#p-img',[new URL('../site/look/9.jpg',import.meta.url).pathname,new URL('../site/look/4.jpg',import.meta.url).pathname]); await pg.waitForFunction(()=>document.querySelectorAll('#il img').length===2); await shot('8b-form'); await pg.click('#pf .main'); await ok(); await pg.goto(U); await pg.waitForSelector('.card'); await pg.click('.card >> nth=0 >> .open'); await pg.waitForSelector('[data-shot]'); await pg.click('[data-shot="1"]'); await shot('8c-gallery'); await pg.click('#dlg [data-close]'); await pg.goto(U+'#admin-expenses'); await ok();
 await pg.click('[data-tab=expenses]'); await pg.fill('#e-a','100'); await pg.click('#ex button.main'); await ok();
-for(const t of ['team','settings']){await pg.click(`[data-tab=${t}]`);await ok()} await pg.click('#st button.main'); await ok();
+for(const t of ['team','settings']){await pg.click(`[data-tab=${t}]`);await ok()} await pg.click('#st button.main'); await ok(); await pg.setInputFiles('#qr-f',new URL('../site/look/4.jpg',import.meta.url).pathname); await pg.waitForSelector('.panel img.qr');
 await pg.setViewportSize({width:375,height:760});
 for(const [h,n] of [['','m-shop'],['#admin-orders','m-orders'],['#admin-pos','m-pos'],['#admin-report','m-report'],['#admin-stock','m-stock']]){await pg.goto(U+h);await pg.waitForTimeout(600);const w=await pg.evaluate(()=>document.documentElement.scrollWidth);const bw=await pg.evaluate(()=>Math.max(...[...document.querySelectorAll('.top .w, .page, .grid')].map(e=>e.scrollWidth)));console.log(n,w,bw);await shot(n)}
 console.log('errors',errs); await b.close(); srv.close();

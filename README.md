@@ -22,4 +22,4 @@
 ตัดบัตร/QR อัตโนมัติ, อัปโหลดสลิปในเว็บ, พิมพ์ใบเสร็จ, แจ้งเตือนออเดอร์ใหม่
 
 ## ติดตั้งฐานข้อมูล
-รัน db/schema.sql, db/storage.sql แล้ว db/customers.sql (บัญชีลูกค้า รีวิว รูปหลายมุม) ตามลำดับ ต้องรัน customers.sql ก่อนนำ site/ เวอร์ชันนี้ขึ้นเว็บ
+รัน db/schema.sql, db/storage.sql แล้ว db/customers.sql, db/payment.sql, db/slips.sql (บัญชีลูกค้า รีวิว รูปหลายมุม QR และสลิป) ตามลำดับ ต้องรัน customers.sql ก่อนนำ site/ เวอร์ชันนี้ขึ้นเว็บ

@@ -1,35 +1,41 @@
 // หน้าสินค้า ตะกร้า ที่อยู่จัดส่ง และบัญชีลูกค้า
-Object.assign(M.th, {orderPage: 'สั่งซื้อผ่านโพสต์ในเพจ', account: 'บัญชีของฉัน', buy: 'สั่งซื้อเลย', reviews: 'รีวิวจากลูกค้า', noReview: 'ยังไม่มีรีวิว', onlyBuyer: 'รีวิวได้หลังจากสั่งซื้อและได้รับของแล้ว', write: 'เขียนรีวิว', score: 'ให้คะแนน', comment: 'ความเห็น', send: 'ส่งรีวิว', thanks: 'ขอบคุณสำหรับรีวิว', next: 'กรอกที่อยู่จัดส่ง', back: 'กลับไปตะกร้า', shipTo: 'ที่อยู่จัดส่ง', login: 'เข้าสู่ระบบ', register: 'สมัครสมาชิก', pin: 'รหัสผ่าน (อย่างน้อย 6 ตัว)', logout: 'ออกจากระบบ', save: 'บันทึก', saved: 'บันทึกแล้ว', myOrders: 'ออเดอร์ของฉัน', noOrders: 'ยังไม่มีออเดอร์ ออเดอร์ที่สั่งหลังเข้าสู่ระบบจะแสดงที่นี่', byNo: 'เช็กด้วยเลขออเดอร์', forgot: 'ลืมรหัส กรุณาติดต่อร้าน', phone_used: 'เบอร์นี้สมัครแล้ว กรุณาเข้าสู่ระบบ', bad_login: 'เบอร์หรือรหัสผ่านไม่ถูกต้อง', locked: 'ใส่รหัสผิดหลายครั้ง กรุณารอ 15 นาที', see: 'ดูสถานะในบัญชีของฉัน'});
-Object.assign(M.lo, {orderPage: 'ສັ່ງຊື້ຜ່ານໂພສໃນເພຈ', account: 'ບັນຊີຂອງຂ້ອຍ', buy: 'ສັ່ງຊື້ເລີຍ', reviews: 'ຄຳຕິຊົມຈາກລູກຄ້າ', noReview: 'ຍັງບໍ່ມີຄຳຕິຊົມ', onlyBuyer: 'ຕິຊົມໄດ້ຫຼັງຈາກສັ່ງຊື້ ແລະ ໄດ້ຮັບເຄື່ອງແລ້ວ', write: 'ຂຽນຄຳຕິຊົມ', score: 'ໃຫ້ຄະແນນ', comment: 'ຄວາມເຫັນ', send: 'ສົ່ງ', thanks: 'ຂອບໃຈສຳລັບຄຳຕິຊົມ', next: 'ໃສ່ທີ່ຢູ່ຈັດສົ່ງ', back: 'ກັບໄປກະຕ່າ', shipTo: 'ທີ່ຢູ່ຈັດສົ່ງ', login: 'ເຂົ້າສູ່ລະບົບ', register: 'ສະໝັກສະມາຊິກ', pin: 'ລະຫັດຜ່ານ (ຢ່າງໜ້ອຍ 6 ຕົວ)', logout: 'ອອກຈາກລະບົບ', save: 'ບັນທຶກ', saved: 'ບັນທຶກແລ້ວ', myOrders: 'ອໍເດີຂອງຂ້ອຍ', noOrders: 'ຍັງບໍ່ມີອໍເດີ ອໍເດີທີ່ສັ່ງຫຼັງເຂົ້າສູ່ລະບົບຈະສະແດງຢູ່ນີ້', byNo: 'ກວດດ້ວຍເລກອໍເດີ', forgot: 'ລືມລະຫັດ ກະລຸນາຕິດຕໍ່ຮ້ານ', phone_used: 'ເບີນີ້ສະໝັກແລ້ວ ກະລຸນາເຂົ້າສູ່ລະບົບ', bad_login: 'ເບີ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກ', locked: 'ໃສ່ລະຫັດຜິດຫຼາຍຄັ້ງ ກະລຸນາລໍ 15 ນາທີ', see: 'ເບິ່ງສະຖານະໃນບັນຊີຂອງຂ້ອຍ'});
-Object.assign(M.en, {orderPage: 'Order via our post', account: 'My account', buy: 'Buy now', reviews: 'Customer reviews', noReview: 'No reviews yet', onlyBuyer: 'You can review after your order is delivered', write: 'Write a review', score: 'Rating', comment: 'Comment', send: 'Send review', thanks: 'Thank you for your review', next: 'Delivery details', back: 'Back to cart', shipTo: 'Delivery address', login: 'Log in', register: 'Sign up', pin: 'Password (6+ characters)', logout: 'Log out', save: 'Save', saved: 'Saved', myOrders: 'My orders', noOrders: 'No orders yet. Orders placed while logged in appear here.', byNo: 'Track by order number', forgot: 'Forgot your password? Contact the shop', phone_used: 'This number is registered. Please log in', bad_login: 'Wrong phone or password', locked: 'Too many tries. Wait 15 minutes', see: 'See status in my account'});
+Object.assign(M.th, {qty: 'จำนวน', pay1: 'ไปหน้าจ่ายเงิน', payTitle: 'ชำระเงิน', codT: 'เก็บเงินปลายทาง (COD)', codD: 'จ่ายเงินตอนรับของ', trT: 'โอนก่อน', trD: 'สแกน QR แล้วแนบสลิป', scan: 'สแกน QR เพื่อจ่าย', noQr: 'ร้านจะติดต่อแจ้งบัญชีโอนเงิน', slip: 'แนบสลิปโอนเงิน', confirm: 'ยืนยันการสั่งซื้อ', slipOk: 'ได้รับสลิปแล้ว ร้านจะตรวจสอบยอดโอน', needSlip: 'กรุณาแนบสลิปโอนเงิน', p_prep: 'เตรียมจัดส่ง', p_ship: 'กำลังส่ง', p_arrived: 'ส่งถึงแล้ว', p_done: 'เรียบร้อยแล้ว', codOk: 'จ่ายปลายทางได้ (COD)', free: 'ส่งฟรี', orderPage: 'สั่งซื้อผ่านโพสต์ในเพจ', account: 'บัญชีของฉัน', buy: 'สั่งซื้อเลย', reviews: 'รีวิวจากลูกค้า', noReview: 'ยังไม่มีรีวิว', onlyBuyer: 'รีวิวได้หลังจากสั่งซื้อและได้รับของแล้ว', write: 'เขียนรีวิว', score: 'ให้คะแนน', comment: 'ความเห็น', send: 'ส่งรีวิว', thanks: 'ขอบคุณสำหรับรีวิว', next: 'กรอกที่อยู่จัดส่ง', back: 'กลับไปตะกร้า', shipTo: 'ที่อยู่จัดส่ง', login: 'เข้าสู่ระบบ', register: 'สมัครสมาชิก', pin: 'รหัสผ่าน (อย่างน้อย 6 ตัว)', logout: 'ออกจากระบบ', save: 'บันทึก', saved: 'บันทึกแล้ว', myOrders: 'ออเดอร์ของฉัน', noOrders: 'ยังไม่มีออเดอร์ ออเดอร์ที่สั่งหลังเข้าสู่ระบบจะแสดงที่นี่', byNo: 'เช็กด้วยเลขออเดอร์', forgot: 'ลืมรหัส กรุณาติดต่อร้าน', phone_used: 'เบอร์นี้สมัครแล้ว กรุณาเข้าสู่ระบบ', bad_login: 'เบอร์หรือรหัสผ่านไม่ถูกต้อง', locked: 'ใส่รหัสผิดหลายครั้ง กรุณารอ 15 นาที', see: 'ดูสถานะในบัญชีของฉัน'});
+Object.assign(M.lo, {qty: 'ຈຳນວນ', pay1: 'ໄປໜ້າຈ່າຍເງິນ', payTitle: 'ຊຳລະເງິນ', codT: 'ເກັບເງິນປາຍທາງ (COD)', codD: 'ຈ່າຍເງິນຕອນຮັບເຄື່ອງ', trT: 'ໂອນກ່ອນ', trD: 'ສະແກນ QR ແລ້ວແນບສະລິບ', scan: 'ສະແກນ QR ເພື່ອຈ່າຍ', noQr: 'ຮ້ານຈະຕິດຕໍ່ແຈ້ງບັນຊີໂອນ', slip: 'ແນບສະລິບໂອນເງິນ', confirm: 'ຢືນຢັນການສັ່ງຊື້', slipOk: 'ໄດ້ຮັບສະລິບແລ້ວ ຮ້ານຈະກວດສອບຍອດ', needSlip: 'ກະລຸນາແນບສະລິບ', p_prep: 'ກຽມຈັດສົ່ງ', p_ship: 'ກຳລັງສົ່ງ', p_arrived: 'ສົ່ງຮອດແລ້ວ', p_done: 'ສຳເລັດແລ້ວ', codOk: 'ຈ່າຍປາຍທາງໄດ້ (COD)', orderPage: 'ສັ່ງຊື້ຜ່ານໂພສໃນເພຈ', account: 'ບັນຊີຂອງຂ້ອຍ', buy: 'ສັ່ງຊື້ເລີຍ', reviews: 'ຄຳຕິຊົມຈາກລູກຄ້າ', noReview: 'ຍັງບໍ່ມີຄຳຕິຊົມ', onlyBuyer: 'ຕິຊົມໄດ້ຫຼັງຈາກສັ່ງຊື້ ແລະ ໄດ້ຮັບເຄື່ອງແລ້ວ', write: 'ຂຽນຄຳຕິຊົມ', score: 'ໃຫ້ຄະແນນ', comment: 'ຄວາມເຫັນ', send: 'ສົ່ງ', thanks: 'ຂອບໃຈສຳລັບຄຳຕິຊົມ', next: 'ໃສ່ທີ່ຢູ່ຈັດສົ່ງ', back: 'ກັບໄປກະຕ່າ', shipTo: 'ທີ່ຢູ່ຈັດສົ່ງ', login: 'ເຂົ້າສູ່ລະບົບ', register: 'ສະໝັກສະມາຊິກ', pin: 'ລະຫັດຜ່ານ (ຢ່າງໜ້ອຍ 6 ຕົວ)', logout: 'ອອກຈາກລະບົບ', save: 'ບັນທຶກ', saved: 'ບັນທຶກແລ້ວ', myOrders: 'ອໍເດີຂອງຂ້ອຍ', noOrders: 'ຍັງບໍ່ມີອໍເດີ ອໍເດີທີ່ສັ່ງຫຼັງເຂົ້າສູ່ລະບົບຈະສະແດງຢູ່ນີ້', byNo: 'ກວດດ້ວຍເລກອໍເດີ', forgot: 'ລືມລະຫັດ ກະລຸນາຕິດຕໍ່ຮ້ານ', phone_used: 'ເບີນີ້ສະໝັກແລ້ວ ກະລຸນາເຂົ້າສູ່ລະບົບ', bad_login: 'ເບີ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກ', locked: 'ໃສ່ລະຫັດຜິດຫຼາຍຄັ້ງ ກະລຸນາລໍ 15 ນາທີ', see: 'ເບິ່ງສະຖານະໃນບັນຊີຂອງຂ້ອຍ'});
+Object.assign(M.en, {qty: 'Quantity', pay1: 'Go to payment', payTitle: 'Payment', codT: 'Cash on delivery (COD)', codD: 'Pay when you receive it', trT: 'Transfer first', trD: 'Scan the QR and attach your slip', scan: 'Scan the QR to pay', noQr: 'The shop will send you the bank account', slip: 'Attach payment slip', confirm: 'Confirm order', slipOk: 'Slip received. The shop will check the payment', needSlip: 'Please attach your slip', p_prep: 'Preparing', p_ship: 'On the way', p_arrived: 'Delivered', p_done: 'Completed', codOk: 'Cash on delivery available', orderPage: 'Order via our post', account: 'My account', buy: 'Buy now', reviews: 'Customer reviews', noReview: 'No reviews yet', onlyBuyer: 'You can review after your order is delivered', write: 'Write a review', score: 'Rating', comment: 'Comment', send: 'Send review', thanks: 'Thank you for your review', next: 'Delivery details', back: 'Back to cart', shipTo: 'Delivery address', login: 'Log in', register: 'Sign up', pin: 'Password (6+ characters)', logout: 'Log out', save: 'Save', saved: 'Saved', myOrders: 'My orders', noOrders: 'No orders yet. Orders placed while logged in appear here.', byNo: 'Track by order number', forgot: 'Forgot your password? Contact the shop', phone_used: 'This number is registered. Please log in', bad_login: 'Wrong phone or password', locked: 'Too many tries. Wait 15 minutes', see: 'See status in my account'});
 
 const tok = () => mem.get('lbl-token', '');
 const stars = n => `<span class="stars" aria-label="${n}/5">${'★'.repeat(Math.round(n))}<i>${'★'.repeat(5 - Math.round(n))}</i></span>`;
 const rated = p => (p.reviews || []).filter(r => r.visible !== false);
 const avg = l => l.reduce((a, r) => a + r.rating, 0) / l.length;
 
-function productDlg(p, color, size, shot = 0) {
+function productDlg(p, color, size, shot = 0, qty = 1) {
   const vs = live(p), colors = uniq(vs.map(v => v.color)), imgs = [p.image_url, ...(p.images || [])].filter(imgUrl), sale = priced(p), rv = rated(p);
   color ||= (vs.find(v => v.stock > 0) || vs[0])?.color;
-  const mine = vs.filter(v => v.color === color).sort((a, b) => sizeSort(a.size, b.size)), v = mine.find(v => v.size === size), real = colors.some(c => c !== 'ตามรูป');
-  const wa = cleanPhone(SET.whatsapp).replace('+', ''), url = LOOK.find(x => x.img === p.image_url)?.url || (/^https:\/\//.test(SET.facebook) ? SET.facebook : '');
-  const d = dialog(`${head(pname(p))}<div class="pd"><div class="gal"><div class="pic">${imgs.length ? `<img src="${imgUrl(imgs[shot] || imgs[0])}" alt="${esc(pname(p))}">` : picture(p, mine[0]?.hex)}</div>
-    ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, i) => `<button data-shot="${i}" class="${i === shot ? 'on' : ''}" aria-label="${i + 1}"><img src="${imgUrl(u)}" alt=""></button>`).join('')}</div>` : ''}</div>
-    <div class="stackv">${sale ? `<p class="price">${priceTag(p)}${p.old_price_lak ? `<s>${show(p.old_price_lak)}</s>` : ''}</p>` : ''}${rv.length ? `<p>${stars(avg(rv))} <b>${avg(rv).toFixed(1)}</b> <span class="mute sm">(${rv.length})</span></p>` : ''}<p class="mute sm">${esc(p.code)}${p.description ? ' · ' + esc(p.description) : ''}</p>
-    ${real ? `<div class="stackv"><span>${t('color')}: <b>${esc(color)}</b></span><div class="opt">${colors.map(c => `<button data-c="${esc(c)}" class="${c === color ? 'on' : ''}" aria-pressed="${c === color}"><i style="background:${hex(vs.find(v => v.color === c).hex)}"></i>${esc(c)}</button>`).join('')}</div></div>` : ''}
-    <div class="stackv"><span>${t('size')}</span><div class="opt">${mine.map(m => `<button data-s="${esc(m.size)}" class="${m === v ? 'on' : ''}" aria-pressed="${m === v}"${sale && !m.stock ? ' disabled' : ''}>${esc(m.size)}</button>`).join('')}</div>
+  const mine = vs.filter(v => v.color === color).sort((a, b) => sizeSort(a.size, b.size)), v = mine.find(v => v.size === size), real = colors.some(c => c !== 'ตามรูป'), off = offPct(p), fav = favs.includes(p.id);
+  if (v && sale) qty = Math.max(1, Math.min(qty, v.stock));
+  const d = dialog(`${head(pname(p))}<div class="pd"><div class="gal">
+    ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, i) => `<button data-shot="${i}" class="${i === shot ? 'on' : ''}" aria-label="${i + 1}"><img src="${imgUrl(u)}" alt=""></button>`).join('')}</div>` : ''}
+    <div class="pic">${imgs.length ? `<img src="${imgUrl(imgs[shot] || imgs[0])}" alt="${esc(pname(p))}">` : picture(p, mine[0]?.hex)}</div></div>
+    <div class="stackv"><p class="mute sm">SKU: ${esc(p.code)}${rv.length ? ` · ${stars(avg(rv))} (${rv.length})` : ''}</p>
+    ${sale ? `<p class="bigp">${show(p.price_lak)}${off ? ` <s>${show(p.old_price_lak)}</s> <em>-${off}%</em>` : ''}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}
+    ${real ? `<div class="stackv"><span><b>${t('color')}:</b> ${esc(color)}</span><div class="opt">${colors.map(c => `<button data-c="${esc(c)}" class="${c === color ? 'on' : ''}" aria-pressed="${c === color}"><i style="background:${hex(vs.find(v => v.color === c).hex)}"></i>${esc(c)}</button>`).join('')}</div></div>` : ''}
+    <div class="stackv"><span><b>${t('size')}</b></span><div class="opt pill">${mine.map(m => `<button data-s="${esc(m.size)}" class="${m === v ? 'on' : ''}" aria-pressed="${m === v}"${sale && !m.stock ? ' disabled' : ''}>${esc(m.size)}</button>`).join('')}</div>
     <span class="sm mute">${!sale ? '&nbsp;' : v ? (v.stock <= +SET.low_stock ? t('left', v.stock) : '&nbsp;') : mine.some(m => m.stock) ? t('pick') : t('sold')}</span></div>
-    ${sale ? `<button class="main" id="addBtn"${v ? '' : ' disabled'}>${t('add')}</button><button id="buyBtn"${v ? '' : ' disabled'}>${tm('buy')}</button>`
-      : `${url ? `<a class="go" href="${esc(url)}" target="_blank" rel="noopener">${tm('orderPage')}</a>` : ''}${wa ? `<a class="go alt" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}`}</div></div>
+    <div class="row"><b>${tm('qty')}:</b><div class="qty"><button data-n="-1" aria-label="ลด"${qty <= 1 ? ' disabled' : ''}>−</button><b>${qty}</b><button data-n="1" aria-label="เพิ่ม"${v && qty < v.stock ? '' : ' disabled'}>+</button></div></div>
+    <div class="row act"><button class="black" id="addBtn"${sale && v ? '' : ' disabled'}>${t('add')}</button><button class="heart2${fav ? ' on' : ''}" id="hb" aria-pressed="${fav}" aria-label="${tm('fav')}">${icon('heart')}</button></div>
+    <button class="main" id="buyBtn"${sale && v ? '' : ' disabled'}>${tm('buy')}</button>
+    <div class="box info2"><p><b>${t('delivery')}</b></p><p>${t('ship')} ${show(SET.shipping_lak)}${+SET.free_ship_lak ? ` · ${t('freeOver', show(SET.free_ship_lak))}` : ''}</p><p>${tm('codOk')}</p><p>${tm('trT')} · QR</p></div></div></div>
     <section class="rv"><h3>${tm('reviews')}${rv.length ? ` (${rv.length})` : ''}</h3>${rv.map(r => `<div class="li1"><p>${stars(r.rating)} <b>${esc(r.name)}</b> <span class="mute sm">${when(r.created_at)}</span></p>${r.body ? `<p>${esc(r.body)}</p>` : ''}</div>`).join('') || `<p class="mute">${tm('noReview')}</p>`}<p class="mute sm">${tm('onlyBuyer')}</p></section>`);
-  const again = (c, s, i) => { productDlg(p, c, s, i) };
-  $$('[data-shot]', d).forEach(b => b.onclick = () => again(color, size, +b.dataset.shot));
-  $$('[data-c]', d).forEach(b => b.onclick = () => again(b.dataset.c, size, shot));
-  $$('[data-s]', d).forEach(b => b.onclick = () => again(color, b.dataset.s, shot));
-  const put = () => { const i = cart.find(i => i.variant_id === v.id); if (i) i.qty = Math.min(i.qty + 1, v.stock); else cart.push({variant_id: v.id, qty: 1}); saveCart() };
+  const again = (c, s, i, n) => productDlg(p, c, s, i, n);
+  $$('[data-shot]', d).forEach(b => b.onclick = () => again(color, size, +b.dataset.shot, qty));
+  $$('[data-c]', d).forEach(b => b.onclick = () => again(b.dataset.c, size, shot, qty));
+  $$('[data-s]', d).forEach(b => b.onclick = () => again(color, b.dataset.s, shot, qty));
+  $$('[data-n]', d).forEach(b => b.onclick = () => again(color, size, shot, qty + +b.dataset.n));
+  $('#hb', d).onclick = () => { favs = fav ? favs.filter(x => x !== p.id) : [...favs, p.id]; mem.set('lbl-fav', favs); drawGrid(); again(color, size, shot, qty) };
+  const put = () => { const i = cart.find(i => i.variant_id === v.id); if (i) i.qty = Math.min(i.qty + qty, v.stock); else cart.push({variant_id: v.id, qty}); saveCart() };
   if (sale) {
     $('#addBtn', d).onclick = () => { put(); closeDlg(); toast(t('added')) };
-    $('#buyBtn', d).onclick = () => { if (!cart.some(i => i.variant_id === v.id)) put(); checkoutDlg() };
+    $('#buyBtn', d).onclick = () => { put(); checkoutDlg() };
   }
 }
 
@@ -48,7 +54,7 @@ function cartDlg() {
   $('#next', d).onclick = () => checkoutDlg();
 }
 async function checkoutDlg() {
-  const {rows, html, all} = totals(); if (!rows.length) return cartDlg();
+  const {rows, html} = totals(); if (!rows.length) return cartDlg();
   const me = tok() ? await api.account(tok()).catch(() => null) : null;
   const who = {name: draft.name || me?.name, phone: draft.phone || me?.phone, address: draft.address || me?.address};
   const d = dialog(`${head(tm('shipTo'))}<button class="small" id="bk">‹ ${tm('back')}</button>${lines(rows)}
@@ -57,28 +63,44 @@ async function checkoutDlg() {
       <label class="f">${t('phone')}<input name="phone" id="co-phone" required type="tel" autocomplete="tel" pattern="[0-9+ \\-]{8,}" value="${esc(who.phone)}"></label>
       <label class="f">${t('addr')}<textarea name="address" id="co-address" required minlength="5">${esc(who.address)}</textarea></label>
       <label class="f">${t('note')}<input name="note" id="co-note"></label>
-      <label class="f">${t('pay')}<select name="pay_method" id="co-pay"><option value="transfer">${t('transfer')}</option><option value="cod">${t('cod')}</option></select></label>
-      ${html}<p class="err" role="alert"></p><button class="main">${t('order')} · ${show(all)}</button></form>`, true);
+      ${html}<button class="main">${tm('pay1')}</button></form>`, true);
   $('#bk', d).onclick = () => cartDlg();
   const f = $('#co');
   f.oninput = () => { const {name, phone, address} = formData(f); draft = {name, phone, address}; mem.set('lbl-who', draft) };
-  f.onsubmit = e => {
-    e.preventDefault();
+  f.onsubmit = e => { e.preventDefault(); payDlg(formData(f)) };
+}
+function payDlg(info, method = 'cod') {
+  const {rows, html, all} = totals(); if (!rows.length) return cartDlg();
+  const qr = imgUrl(SET.qr_url), tr = method === 'transfer';
+  const d = dialog(`${head(tm('payTitle'))}<button class="small" id="bk">‹ ${tm('shipTo')}</button>
+    <p class="box">${esc(info.name)} · ${esc(info.phone)}<br>${esc(info.address)}</p>${html}
+    <div class="stackv">${[['cod', tm('codT'), tm('codD')], ['transfer', tm('trT'), tm('trD')]].map(([k, n, s]) => `<label class="pm${k === method ? ' on' : ''}"><input type="radio" name="pm" value="${k}"${k === method ? ' checked' : ''}><span><b>${n}</b><br><small>${s}</small></span></label>`).join('')}</div>
+    <form class="stackv" id="pay">${tr ? `${qr ? `<p><b>${tm('scan')}</b> ${show(all)}</p><img class="qr" src="${qr}" alt="QR">` : `<p class="box">${tm('noQr')}</p>`}${SET.bank_info ? `<div class="box">${esc(SET.bank_info)}</div>` : ''}
+      <label class="f">${tm('slip')}<input type="file" id="slip" accept="image/*"${qr ? ' required' : ''}></label>` : ''}<p class="err" role="alert"></p><button class="main">${tm('confirm')} · ${show(all)}</button></form>`, true);
+  $('#bk', d).onclick = () => checkoutDlg();
+  $$('[name=pm]', d).forEach(r => r.onchange = () => payDlg(info, r.value));
+  $('#pay', d).onsubmit = e => {
+    e.preventDefault(); const file = $('#slip', d)?.files[0];
     busy(e.submitter, async () => {
-      const o = await api.placeOrder({...formData(f), currency: cur, token: tok(), items: rows.map(r => ({variant_id: r.variant_id, qty: r.qty}))});
+      const slip = file ? await api.uploadSlip(await shrink(file)) : '';
+      const o = await api.placeOrder({...info, pay_method: method, slip, currency: cur, token: tok(), items: rows.map(r => ({variant_id: r.variant_id, qty: r.qty}))});
       cart = []; saveCart(); await loadShop(); renderShop();
-      doneDlg(o);
+      doneDlg(o, !!slip);
     }, shopErr);
   };
 }
-function doneDlg(o) {
+function doneDlg(o, slipped) {
   const d = dialog(`${head(t('done'))}<p>${t('yourNo')}</p><p style="font-size:40px;font-weight:700;color:var(--pink)">${esc(o.no)}</p><p class="price">${t('total')} ${fmt(o.total_cur, o.currency)}</p>
-    ${o.pay_method === 'transfer' ? `<p>${t('bank')}</p>${SET.bank_info ? `<div class="box">${esc(SET.bank_info)}</div>` : ''}` : `<p>${t('call')}</p>`}<p class="mute sm">${t('keep')}</p><button id="cp">${t('copy')}</button><button class="main" id="seeMe">${tok() ? tm('see') : tm('register')}</button>`, true);
+    <p>${slipped ? tm('slipOk') : t('call')}</p><p class="mute sm">${t('keep')}</p><button id="cp">${t('copy')}</button><button class="main" id="seeMe">${tok() ? tm('see') : tm('register')}</button>`, true);
   $('#cp', d).onclick = () => navigator.clipboard?.writeText(o.no).then(() => toast(t('copied')), () => {});
   $('#seeMe', d).onclick = () => accountDlg(!tok());
 }
 
-const statusBar = o => { const steps = ['new', 'confirmed', 'packed', 'shipping', 'delivered']; return o.status === 'cancelled' ? `<p class="err">${t('st_cancelled')}</p>` : `<div class="steps">${steps.map((s, i) => `<span class="${i <= steps.indexOf(o.status) ? 'd' : ''}">${t('st_' + s)}</span>`).join('')}</div>` };
+const statusBar = o => {
+  if (o.status === 'cancelled') return `<p class="err">${t('st_cancelled')}</p>`;
+  const at = o.status === 'delivered' ? (['paid', 'collected'].includes(o.pay_status) ? 3 : 2) : o.status === 'shipping' ? 1 : 0;
+  return `<div class="steps">${['p_prep', 'p_ship', 'p_arrived', 'p_done'].map((k, i) => `<span class="${i <= at ? 'd' : ''}">${tm(k)}</span>`).join('')}</div>`;
+};
 const itemText = i => `${esc(i.name)} · ${i.color === 'ตามรูป' ? '' : esc(i.color) + ' · '}${t('size')} ${esc(i.size)} × ${i.qty}`;
 const parcel = o => o.courier || o.tracking ? `<p class="box">${esc([o.courier, o.tracking].filter(Boolean).join(' · '))}</p>` : '';
 

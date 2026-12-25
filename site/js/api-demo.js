@@ -53,6 +53,7 @@ function demoApi() {
       const sub = p.items.reduce((a, i) => a + i.qty * (V(i.variant_id)[1]?.price_lak || 0), 0), s = S.settings;
       const o = make(p, 'web', 'new', 0, s.free_ship_lak > 0 && sub >= s.free_ship_lak ? 0 : s.shipping_lak, ''), c = who(p.token);
       if (c) { o.customer_id = c.id; c.address = o.address }
+      if (o.pay_method === 'transfer') { if (p.slip) o.slip_path = p.slip; else if (s.qr_url) fail('slip_required') }
       return clone(o);
     },
     register(name, ph, pin) {
@@ -73,6 +74,8 @@ function demoApi() {
     },
     setReview(rid, v) { need('owner', 'sales'); S.products.forEach(p => (p.reviews || []).forEach(r => { if (r.id === rid) r.visible = v })) },
     setImages(pid, images) { need('owner', 'sales'); S.products.find(p => p.id === pid).images = images },
+    setQr(url) { need('owner'); S.settings.qr_url = url },
+    uploadSlip: b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b) }), slipUrl: path => path,
     setPin(ph, pin) { need('owner', 'sales'); const c = (S.customers || []).find(c => c.phone === cleanPhone(ph)); if (!c) fail('not_found'); Object.assign(c, {pin, token: ''}) },
     track: (no, ph) => clone(S.orders.find(o => o.no === no.trim().toUpperCase() && o.phone.length >= 8 && o.phone === cleanPhone(ph)) || null),
     me: () => ({user_id: 'u-' + S.role, name: NAMES[S.role], email: '', role: S.role}),

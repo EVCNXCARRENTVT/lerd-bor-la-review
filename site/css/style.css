@@ -159,3 +159,15 @@ a.go{display:block;text-align:center;background:var(--pink);color:#fff;text-deco
 .rv{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}.li1{border-bottom:1px solid var(--line);padding-bottom:8px}
 .myo{border:1px solid var(--line);border-radius:8px;padding:12px}
 .card .sz{margin:0;font-size:14px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .price:empty{min-height:1.2em;display:inline-block}
+/* หน้าสินค้าแบบร้านออนไลน์ และหน้าจ่ายเงิน */
+#dlg:not(.n){width:min(1080px,96vw);max-width:96vw}
+.pd{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.gal{display:flex;gap:10px;align-items:start}.gal .pic{flex:1;aspect-ratio:4/5;min-width:0}
+.gal .thumbs{flex-direction:column;overflow:visible;padding:2px}
+.bigp{font-size:30px;font-weight:700;color:#e8390e}.bigp s{font-size:16px;color:var(--mute);font-weight:400}.bigp em{font-size:14px;font-style:normal;background:#111;color:#fff;padding:1px 6px}
+.opt.pill button{border-radius:99px;min-width:64px}
+.act{flex-wrap:nowrap}.black{flex:1;background:#111;color:#fff;border-color:#111;font-weight:700;min-height:52px;border-radius:2px}.black:disabled{opacity:.4}
+.heart2{width:52px;height:52px;border-radius:50%;flex:0 0 52px;padding:0;display:grid;place-items:center}.heart2 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}.heart2.on svg{fill:var(--pink);stroke:var(--pink)}
+.info2{display:grid;gap:4px;font-size:14px}
+.pm{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:12px;cursor:pointer}.pm.on{border-color:var(--pink);background:var(--blush)}.pm input{width:auto}
+img.qr{max-width:280px;width:100%;margin:auto;display:block}
+@media(max-width:760px){.pd{grid-template-columns:1fr}.gal{flex-direction:column-reverse}.gal .pic{width:100%;flex:none}.gal .thumbs{flex-direction:row;overflow-x:auto;max-width:100%}}

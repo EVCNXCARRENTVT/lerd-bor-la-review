@@ -70,6 +70,7 @@ function orderCard(o) {
     <div class="sm">${o.items.map(i => `<div>${esc(i.name)} · ${esc(i.color)} · ${esc(i.size)} × ${i.qty}</div>`).join('')}</div>
     <div class="row sp"><span class="price num">${fmt(o.total_cur, o.currency)}</span>${o.currency !== 'LAK' ? `<span class="sm mute">${fmt(o.total_lak)}</span>` : ''}</div>
     ${o.courier || o.tracking ? `<div class="sm">ส่งโดย ${esc([o.courier, o.tracking].filter(Boolean).join(' · '))}</div>` : ''}
+    ${o.slip_path ? `<div class="row"><button class="small" data-slip="${esc(o.slip_path)}">ดูสลิปโอนเงิน</button></div>` : ''}
     ${btns.length ? `<div class="row">${btns.map(([k, n, c]) => `<button class="small ${c}" data-o="${o.id}" data-do="${k}">${n}</button>`).join('')}</div>` : ''}</article>`;
 }
 function bindOrders(list) {
@@ -92,6 +93,10 @@ async function shipDlg(o) {
     <label class="f">บริษัทขนส่ง<input name="courier" id="sf-c" value="${esc(o.courier)}"></label><label class="f">เลขพัสดุ<input name="tracking" id="sf-t" value="${esc(o.tracking)}"></label><p class="err"></p><button class="main">บันทึกการส่ง</button></form>`, true);
   $('#sf', d).onsubmit = e => { e.preventDefault(); act(e.submitter, () => api.setStatus(o.id, 'shipping', formData(e.target))) };
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-slip]'); if (!b) return;
+  busy(b, async () => { const u = await api.slipUrl(b.dataset.slip); dialog(`${head('สลิปโอนเงิน')}<img class="qr" src="${imgUrl(u)}" alt="สลิป"><p class="sm mute">ตรวจยอดในบัญชีธนาคารให้ตรงก่อนกด "รับเงินแล้ว"</p>`, true) });
+});
 async function viewOrders() {
   const list = await api.orders(); A.filter ||= 'open';
   const F = {open: ['ต้องจัดการ', o => !['delivered', 'cancelled'].includes(o.status)], money: ['รอรับเงิน', o => o.status !== 'cancelled' && ['unpaid', 'collected'].includes(o.pay_status)], delivered: ['ส่งแล้ว', o => o.status === 'delivered'], cancelled: ['ยกเลิก', o => o.status === 'cancelled'], all: ['ทั้งหมด', () => true]};
@@ -270,6 +275,10 @@ async function viewSettings() {
   const area = (k, n) => `<label class="f">${n}<textarea name="${k}" id="set-${k}">${esc(s[k])}</textarea></label>`;
   page(`<h1>ตั้งค่า</h1><form class="panel stackv" id="st"><h2>อัตราแลกเปลี่ยน</h2><div class="g2">${num('thb_lak', '1 บาท = กี่กีบ', 'min="1"')}${num('usd_lak', '1 ดอลลาร์ = กี่กีบ', 'min="1"')}</div><p class="sm mute">ใช้กับออเดอร์ใหม่เท่านั้น บิลเก่าเก็บเรตเดิมไว้</p>
     ${o ? `<h2>ค่าส่งและสต็อก</h2><div class="g2">${num('shipping_lak', 'ค่าส่ง (กีบ)')}${num('free_ship_lak', 'ซื้อครบเท่านี้ส่งฟรี (0 = ไม่มี)')}${num('low_stock', 'เตือนเมื่อเหลือไม่เกิน (ชิ้น)', 'step="1"')}</div><h2>ข้อมูลร้านที่ลูกค้าเห็น</h2><div class="g2">${txt('phone', 'เบอร์โทร')}${txt('whatsapp', 'เบอร์ WhatsApp (ขึ้นต้น 856)')}${txt('facebook', 'ลิงก์เพจ Facebook (https://...)')}</div>${area('address', 'ที่ตั้งร้าน')}${area('bank_info', 'บัญชีธนาคารรับโอน (ลูกค้าเห็นหลังสั่ง)')}` : ''}<p class="err"></p><div><button class="main">บันทึกการตั้งค่า</button></div></form>`);
+  if (o) {
+    $('#st').insertAdjacentHTML('afterend', `<section class="panel stackv"><h2>QR รับเงินของร้าน</h2><p class="sm mute">ลูกค้าที่เลือกโอนก่อนจะเห็น QR นี้ และต้องแนบสลิป</p>${imgUrl(s.qr_url) ? `<img class="qr" src="${imgUrl(s.qr_url)}" alt="QR">` : '<p class="err">ยังไม่ได้ใส่ QR</p>'}<label class="f">เลือกรูป QR<input type="file" id="qr-f" accept="image/*"></label></section>`);
+    $('#qr-f').onchange = e => e.target.files[0] && busy(e.target, async () => { await api.setQr(await api.upload(await shrink(e.target.files[0]))); await reload(); toast('บันทึก QR แล้ว') });
+  }
   $('#st').onsubmit = e => { e.preventDefault(); const f = formData(e.target); for (const k of ['thb_lak', 'usd_lak', 'shipping_lak', 'free_ship_lak', 'low_stock']) if (k in f) f[k] = +f[k]; act(e.submitter, () => api.saveSettings(f)) };
 }
 const VIEWS = {orders: viewOrders, jobs: viewJobs, pos: viewPos, stock: viewStock, products: viewProducts, report: viewReport, expenses: viewExpenses, team: viewTeam, settings: viewSettings};

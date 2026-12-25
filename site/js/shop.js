@@ -34,10 +34,9 @@ function renderShop() {
     <div class="chips">${['all', ...CATS.filter(c => PRODS.some(p => p.category === c))].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div></section>
   <main class="w grid" id="grid"></main>
   <footer class="info"><div class="w g2">
-    <div><h2>${t('contact')}</h2><p>${esc(s.phone)}</p>${wa ? `<p><a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ''}${/^https:\/\//.test(s.facebook) ? `<p><a href="${esc(s.facebook)}" target="_blank" rel="noopener">Facebook</a></p>` : ''}</div>
-    <div><h2>${t('where')}</h2><p style="white-space:pre-line">${esc(s.address)}</p></div>
+    ${s.phone || wa || /^https:\/\//.test(s.facebook) ? `<div><h2>${t('contact')}</h2><p>${esc(s.phone)}</p>${wa ? `<p><a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ''}${/^https:\/\//.test(s.facebook) ? `<p><a href="${esc(s.facebook)}" target="_blank" rel="noopener">Facebook</a></p>` : ''}</div>` : ''}
+    ${s.address ? `<div><h2>${t('where')}</h2><p style="white-space:pre-line">${esc(s.address)}</p></div>` : ''}
     <div><h2>${t('delivery')}</h2><p>${t('ship')} ${show(s.shipping_lak)}</p>${+s.free_ship_lak ? `<p>${t('freeOver', show(s.free_ship_lak))}</p>` : ''}</div>
-    <div><button data-act="staff">${t('staff')}</button></div>
   </div></footer>`;
   drawGrid(); saveCart();
 }

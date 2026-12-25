@@ -31,7 +31,23 @@ const ICON = {
   heart: 'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 15 12 20Z', bag: 'M5 8h14l-1 12H6L5 8Zm4 2V6a3 3 0 0 1 6 0v4', box: 'M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0l9 4 9-4m-9 4v10', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4v-9Z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12l4 4'
 };
 const TINT = {heels: '#e0145c', sandals: '#c9962f', flats: '#b9826a', sneakers: '#f0508a', boots: '#80523a', wedges: '#c3172c', dress: '#e0145c', tops: '#b80d49', bottoms: '#3b4a66', bags: '#a8242f', accessories: '#c9962f', beauty: '#f0508a', other: '#6d625c'};
-const catPic = c => { const p = PRODS.find(p => p.category === c); return p ? picture(p) : shoe(c, TINT[c]) };
+const LINE = {
+  heels: 'M4 27c8-2 13-6 17-14 2-4 6-5 7-2v10c-4 2-7 7-13 8L4 30zM28 20l-1 11h-2l-1-8',
+  sandals: 'M4 28c9 0 13-4 18-10 2-2 5-2 6 0-3 7-9 12-18 12H5zM23 18c-4-8 4-11 5-3M9 28c1-6 7-6 8-1M28 18v12h-2l-2-7',
+  flats: 'M3 25c3-4 8-5 11-5 4 5 9 4 13-1 3-1 5 2 4 7v2H5c-2 0-3-1-2-3zM12 20c-3-3-4 2 0 0 0 4 4 3 0 0 4 0 3-4 0 0',
+  sneakers: 'M3 24c2-4 7-4 10-8l3-4c3 3 6 3 9 0 4 1 5 7 6 12zM3 24v4h28v-4M14 16l3 3M17 13l3 3',
+  boots: 'M12 4h13c0 9 3 13 2 20h-3l-4 4H5c-2-4 4-6 8-8 1-4-1-10-1-16zM24 24l1 5h3l-1-5',
+  wedges: 'M4 23c6-3 9-3 11-6 4 2 8-3 11-8 3-1 5 1 4 6-6 2-10 7-16 8zM4 23v6h26V15M10 26h18',
+  dress: 'M13 3l1 5h6l1-5 4 2-3 9-2 2 8 15H6l8-15-2-2-3-9z',
+  tops: 'M12 5c1 5 9 5 10 0l8 4-3 8-4-1v14H11V16l-4 1-3-8z',
+  bottoms: 'M10 4h14l3 27h-7l-3-18-3 18H7zM10 8h14',
+  bags: 'M7 13h20l3 18H4zM12 17v-6c0-9 10-9 10 0v6',
+  accessories: 'M17 11a10 10 0 1 0 .1 0M13 6l4-4 4 4-4 5z',
+  beauty: 'M9 15h7v16H9zM10 15V9h5v6M11 9V6l4-3v6M21 20h6v11h-6zM22 20v-5h4v5',
+  other: 'M6 14h22v17H6zM4 9h26v5H4zM17 9v22M17 9c-9-9-11 1 0 0 11 1 9-9 0 0'
+};
+const lineIcon = c => `<svg class="li-ic" viewBox="0 0 34 34" aria-hidden="true"><path d="${LINE[c] || LINE.other}"/></svg>`;
+const catPic = c => { const p = PRODS.find(p => p.category === c && imgUrl(p.image_url)); return p ? picture(p) : lineIcon(c) };
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 
 function renderShop() {
@@ -46,7 +62,7 @@ function renderShop() {
   const box = (title, list) => list.length ? `<div class="box2"><h2>${title}</h2><div>${list.slice(0, 4).map(mini).join('')}</div></div>` : '';
   $('#app').innerHTML = `${api.demo ? `<div class="demo"><div class="w">โหมดทดลอง: สินค้าและออเดอร์เป็นข้อมูลตัวอย่าง เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีการสั่งซื้อจริง</div></div>` : ''}
   <header class="top"><div class="w">
-    <button class="name" data-act="home"><img src="img/logo.png?v=5" alt="LERD BOR LA Review"></button>
+    <button class="name" data-act="home"><img src="img/logo.png?v=6" alt="LERD BOR LA Review"></button>
     <label class="find"><input id="q" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"><span>${icon('search')}</span></label>
     ${sel('lang', 'ภาษา', [['th', 'ไทย'], ['lo', 'ລາວ'], ['en', 'EN']], lang)}
     ${sel('cur', 'สกุลเงิน', [['LAK', '₭ LAK'], ['THB', '฿ THB'], ['USD', '$ USD']], cur)}
@@ -54,11 +70,11 @@ function renderShop() {
     <button class="ib desk" data-act="track" aria-label="${t('track')}" title="${t('track')}">${icon('box')}</button>
     <button class="ib desk" data-act="cart" aria-label="${t('cart')}">${icon('bag')}<b class="cartN"></b></button>
   </div><nav class="catnav"><div class="w">${['all', ...CATS].map(c => `<button data-cat="${c}" class="${c === cat ? 'on' : ''}">${t(c)}</button>`).join('')}</div></nav></header>
-  <section class="w"><div class="hero2"><div class="say"><p>${esc(+s.free_ship_lak ? t('freeOver', show(s.free_ship_lak)) : t('tag'))}</p><h1>${maxOff ? tm('upTo', maxOff) : tm('hero')}</h1><button data-act="shop">${t('shopNow')}</button></div>
-    <div class="picks">${picks.length ? picks.map(mini).join('') : ['dress', 'bags', 'heels'].map(c => `<button data-cat="${c}"><span>${shoe(c, TINT[c])}</span><b>${t(c)}</b></button>`).join('')}</div></div></section>
-  <nav class="w circles">${CATS.map(c => `<button data-cat="${c}"><span>${catPic(c)}</span>${t(c)}</button>`).join('')}</nav>
+  <section class="w"><div class="hero2${picks.length ? ' has' : ''}"><div class="say"><p>${esc(+s.free_ship_lak ? t('freeOver', show(s.free_ship_lak)) : 'LERD BOR LA Review')}</p><h1>${maxOff ? tm('upTo', maxOff) : tm('hero')}</h1><button data-act="shop">${t('shopNow')}</button></div>
+    ${picks.length ? `<div class="picks">${picks.map(mini).join('')}</div>` : `<img class="gold" src="img/heel.png?v=6" alt="">`}</div></section>
+  <nav class="w circles">${CATS.filter(c => c !== 'other').map(c => `<button data-cat="${c}"><span>${catPic(c)}</span>${t(c)}</button>`).join('')}</nav>
   ${PRODS.length ? `<section class="w boxes">${box(tm('deals'), onSale)}${box(tm('latest'), latest)}</section>` : ''}
-  <section class="filters" id="list"><div class="w"><div class="fsel">${sel('sortBy', tm('rec'), ['rec', 'new', 'low', 'high', 'off'].map(k => [k, tm(k)]), sortBy)}${sel('fsize', t('size'), [['', tm('sizes')], ...sizes.map(x => [x, t('size') + ' ' + x])], fsize)}${sel('fcolor', t('color'), [['', tm('colors')], ...colors.map(x => [x, x])], fcolor)}<span class="count" id="count"></span></div></div></section>
+  <section class="filters" id="list"${PRODS.length ? '' : ' hidden'}><div class="w"><div class="fsel">${sel('sortBy', tm('rec'), ['rec', 'new', 'low', 'high', 'off'].map(k => [k, tm(k)]), sortBy)}${sel('fsize', t('size'), [['', tm('sizes')], ...sizes.map(x => [x, t('size') + ' ' + x])], fsize)}${sel('fcolor', t('color'), [['', tm('colors')], ...colors.map(x => [x, x])], fcolor)}<span class="count" id="count"></span></div></div></section>
   <main class="w grid" id="grid"></main>
   <footer class="info"><div class="w g2">
     ${s.phone || wa || /^https:\/\//.test(s.facebook) ? `<div><h2>${t('contact')}</h2><p>${esc(s.phone)}</p>${wa ? `<p><a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ''}${/^https:\/\//.test(s.facebook) ? `<p><a href="${esc(s.facebook)}" target="_blank" rel="noopener">Facebook</a></p>` : ''}</div>` : ''}

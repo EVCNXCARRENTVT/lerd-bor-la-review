@@ -136,3 +136,14 @@ body.shop{background:#f6f6f6}
 .filters{background:#fff;border-block:1px solid var(--line);scroll-margin-top:110px}.filters .w{max-width:1440px;padding-top:8px;padding-bottom:8px}
 @media(max-width:760px){.filters{scroll-margin-top:0}.shop .top select{font-size:13px}.hero2{grid-template-columns:1fr;gap:12px}.shop .circles{grid-auto-columns:76px}.circles span{width:66px;height:66px}.circles button{font-size:12px}}
 @media(max-width:760px){.shop .top .catnav .w{flex-wrap:nowrap;padding-top:0;padding-bottom:0}}
+/* แบนเนอร์และหมวดแบบเรียบหรู */
+.hero2{background:linear-gradient(105deg,#fff 0,#fff 45%,#ffe3ec 100%);color:var(--ink);border:1px solid #f3dde4;position:relative;overflow:hidden}
+.hero2:not(.has){background:#fff;grid-template-columns:1.2fr 1fr;padding-top:16px;padding-bottom:16px}
+.hero2 .say{justify-items:start;text-align:left}.say p{color:var(--gold);font-weight:700}.say h1{font-family:'Noto Sans Thai','Noto Sans Lao',sans-serif}
+.say button{background:var(--pink);border-color:var(--pink);color:#fff;border-radius:99px}.say button:hover{background:var(--pinkd)}
+.gold{width:100%;max-width:380px;justify-self:center;mix-blend-mode:multiply}
+.picks button{box-shadow:0 2px 10px #0000000f}.picks b{color:var(--pinkd)}
+.shop .circles{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));overflow:visible;background:#fff;border-radius:8px;margin-top:10px;width:min(100% - 2*max(16px,3vw),1192px);padding:18px 8px}
+.circles span{width:64px;height:64px;background:var(--blush);border:0}.li-ic{width:36px;height:36px;fill:none;stroke:var(--pinkd);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.circles svg.li-ic{width:36px}
+@media(max-width:760px){.hero2:not(.has){grid-template-columns:1.25fr 1fr;gap:4px;padding:18px 10px 18px 16px}.hero2 .say{gap:8px}.hero2:not(.has) .say h1{font-size:21px}.say p{font-size:12px}.hero2.has .say{justify-items:center;text-align:center}
+.shop .circles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px;width:calc(100% - 32px);padding:14px 4px}.circles span{width:56px;height:56px}.circles svg.li-ic{width:32px;height:32px}}

@@ -12,6 +12,7 @@ function liveApi(cfg) {
       const [p, v, r] = await Promise.all([all(() => sb.from('products').select('*').order('id', {ascending: false})), all(() => sb.from('variants').select('*').order('id')), all(() => sb.from('reviews').select('id,product_id,name,rating,body,visible,created_at').order('id', {ascending: false}))]);
       const m = new Map(p.map(x => [x.id, {...x, variants: [], reviews: []}])); v.forEach(x => m.get(x.product_id)?.variants.push(x)); r.forEach(x => m.get(x.product_id)?.reviews.push(x)); return [...m.values()];
     },
+    bestSellers: () => rpc('best_sellers'),
     costs: async () => Object.fromEntries((await all(() => sb.from('variant_costs').select('*').order('variant_id'))).map(c => [c.variant_id, +c.cost_lak])),
     placeOrder: p => rpc('place_order', {p}),
     register: (n, ph, pin) => rpc('customer_register', {p_name: n, p_phone: ph, p_pin: pin}), login: (ph, pin) => rpc('customer_login', {p_phone: ph, p_pin: pin}),

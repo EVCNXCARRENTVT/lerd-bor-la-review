@@ -46,7 +46,7 @@ function demoApi() {
   if (!S) seed();
   const A = {
     demo: true, setRole(r) { S.role = r; save() }, reset() { seed() },
-    settings: () => clone(S.settings), products: () => clone(S.products), costs: () => clone(S.costs),
+    settings: () => clone(S.settings), products: () => clone(S.products), bestSellers: () => { const n = {}; S.orders.filter(o => !['new', 'cancelled'].includes(o.status)).forEach(o => o.items.forEach(i => { const p = V(i.variant_id)[1]?.id; if (p) n[p] = (n[p] || 0) + i.qty })); return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 8).map(Number) }, costs: () => clone(S.costs),
     placeOrder(p) {
       if (!contact(p) || !['transfer', 'cod'].includes(p.pay_method)) fail('bad_input'); if (p.items.reduce((a, i) => a + i.qty, 0) > 20) fail('too_many');
       if (S.orders.filter(o => o.phone === cleanPhone(p.phone) && o.status === 'new' && o.channel === 'web').length >= 5) fail('too_many');

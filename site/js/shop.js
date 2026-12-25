@@ -42,7 +42,7 @@ function renderShop() {
   $('#app').innerHTML = `${api.demo ? `<div class="demo"><div class="w">โหมดทดลอง: สินค้าและออเดอร์เป็นข้อมูลตัวอย่าง เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีการสั่งซื้อจริง</div></div>` : ''}
   ${deals.length ? `<div class="strip">${deals.map(d => `<span>${esc(d)}</span>`).join('')}</div>` : ''}
   <header class="top"><div class="w">
-    <button class="name" data-act="home">LERD BOR LA <i>Review</i></button>
+    <button class="name" data-act="home"><img src="img/logo.png" alt="LERD BOR LA Review"></button>
     <label class="find">${icon('search')}<input id="q" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(query)}"></label>
     ${sel('lang', 'ภาษา', [['th', 'ไทย'], ['lo', 'ລາວ'], ['en', 'EN']], lang)}
     ${sel('cur', 'สกุลเงิน', [['LAK', '₭ LAK'], ['THB', '฿ THB'], ['USD', '$ USD']], cur)}

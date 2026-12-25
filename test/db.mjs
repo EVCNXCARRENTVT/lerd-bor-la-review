@@ -146,4 +146,12 @@ const gid=(await db.query('select id from orders where no=$1',[gv.no])).rows[0].
 await f('owner','set_order_status',gid,'cancelled',{});assert.equal((await f('anon','my_vouchers',tk)).length,1);
 await bad(f('stock','customer_list'),/forbidden/);const cl=await f('sales','customer_list');assert.ok(cl.length>1);await bad(f('anon','customer_list'),/permission denied/);
 ok('รายชื่อลูกค้าและบัตรกำนัล: ให้ได้เฉพาะเจ้าของ ใช้ได้ครั้งเดียว ยกเลิกออเดอร์แล้วคืนบัตร');
+await db.exec('reset role');
+await db.exec(fs.readFileSync(new URL('../db/addsize.sql',import.meta.url),'utf8'));
+const pidA=(await db.query('select id from products limit 1')).rows[0].id;
+await bad(f('accountant','add_sizes',pidA,'ดำ',JSON.stringify(['45']),1),/forbidden/);
+assert.equal(await f('stock','add_sizes',pidA,'ดำ',JSON.stringify(['45','46']),2),2);await f('stock','add_sizes',pidA,'ดำ',JSON.stringify(['45']),1);
+await db.exec('reset role');
+assert.equal((await db.query("select stock from variants where product_id=$1 and size='45'",[pidA])).rows[0].stock,3);
+ok('พนักงานสต็อกเพิ่มไซซ์และจำนวนได้');
 console.log(n,'passed');

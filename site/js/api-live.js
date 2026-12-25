@@ -15,6 +15,7 @@ function liveApi(cfg) {
       const m = new Map(p.map(x => [x.id, {...x, variants: [], reviews: []}])); v.forEach(x => m.get(x.product_id)?.variants.push(x)); r.forEach(x => m.get(x.product_id)?.reviews.push(x)); return [...m.values()];
     },
     bestSellers: () => rpc('best_sellers'),
+    addSizes: (id, color, sizes, qty) => rpc('add_sizes', {p_product: id, p_color: color, p_sizes: sizes, p_qty: qty}),
     customers: () => rpc('customer_list'), giveVoucher: (c, a, d, n) => rpc('give_voucher', {p_customer: c, p_amount: a, p_days: d, p_note: n}), cancelVoucher: id => rpc('cancel_voucher', {p_id: id}),
     myVouchers: t => rpc('my_vouchers', {p_token: t}), placeOrderVoucher: (p, v) => rpc('place_order_voucher', {p, p_voucher: v}),
     costs: async () => Object.fromEntries((await all(() => sb.from('variant_costs').select('*').order('variant_id'))).map(c => [c.variant_id, +c.cost_lak])),

@@ -211,7 +211,7 @@ async function viewStock() {
   const [prods, costs, moves] = await Promise.all([api.products(), is('owner', 'accountant') ? api.costs() : null, is('owner', 'stock', 'accountant') ? api.moves() : []]);
   const vmap = new Map(prods.flatMap(p => p.variants.map(v => [v.id, [v, p]]))), low = lowList(prods), can = is('owner', 'stock', 'accountant');
   const total = [...vmap.values()].reduce((a, [v]) => a + v.stock, 0);
-  page(`<div class="row sp"><h1>สต็อกตามรุ่น สี ไซซ์</h1><input id="sq" type="search" style="max-width:280px" placeholder="ค้นหารุ่นหรือรหัส" aria-label="ค้นหา" value="${esc(A.sq || '')}"></div>
+  page(`<div class="row sp"><h1>สต็อกตามรุ่น สี ไซซ์</h1>${is('owner', 'sales') ? '<button class="small main" id="addP">+ เพิ่มสินค้าใหม่</button>' : ''}<input id="sq" type="search" style="max-width:280px" placeholder="ค้นหารุ่นหรือรหัส" aria-label="ค้นหา" value="${esc(A.sq || '')}"></div>
     <p>ในสต็อกรวม <b>${total}</b> ชิ้น · ใกล้หมดหรือหมด <b>${low.length}</b> แบบ (เหลือ ${A.set.low_stock} ชิ้นหรือน้อยกว่า)${can ? ' · กดที่ตัวเลขเพื่อรับของเข้าหรือปรับยอด' : ''}</p>
     <label class="c"><input type="checkbox" id="onlyLow"${A.onlyLow ? ' checked' : ''}> แสดงเฉพาะรุ่นที่ใกล้หมด</label><div id="sl" class="ords"></div>
     ${moves.length ? `<section class="panel"><h2>ความเคลื่อนไหวล่าสุด</h2><div class="scroll"><table><tr><th>เวลา</th><th>สินค้า</th><th>รายการ</th><th class="num">จำนวน</th><th class="num">คงเหลือ</th><th>โดย</th></tr>${moves.slice(0, 40).map(m => { const x = vmap.get(m.variant_id); return `<tr><td class="sm">${when(m.created_at)}</td><td>${x ? esc(vlabel(...x)) : ''}</td><td>${{receive: 'รับเข้า', sale: 'ขาย', cancel: 'คืนจากยกเลิก', adjust: 'ปรับยอด'}[m.kind]}<div class="sm mute">${esc(m.note)}</div></td><td class="num">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="num">${m.balance}</td><td class="sm">${esc(m.by_name || 'ลูกค้า')}</td></tr>` }).join('')}</table></div></section>` : ''}`);
@@ -219,11 +219,24 @@ async function viewStock() {
     const q = (A.sq || '').toLowerCase();
     $('#sl').innerHTML = prods.filter(p => (p.active || p.variants.some(v => v.stock)) && [p.code, p.name].join(' ').toLowerCase().includes(q) && (!A.onlyLow || low.some(x => x[1] === p))).map(p => {
       const vs = p.variants.filter(v => v.active), sizes = uniq(vs.map(v => v.size)).sort(sizeSort), colors = uniq(vs.map(v => v.color));
-      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p></div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
+      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p>${is('owner', 'sales', 'stock') ? `<button class="small main" data-add-size="${p.id}">+ เพิ่มไซซ์ / สี</button>` : ''}</div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
     }).join('') || '<p class="empty">ไม่พบรุ่นที่ตรง</p>';
     $$('[data-st]').forEach(b => b.onclick = () => stockDlg(...vmap.get(+b.dataset.st), costs));
+    $$('[data-add-size]').forEach(b => b.onclick = () => sizeDlg(prods.find(p => p.id === +b.dataset.addSize)));
   };
+  if ($('#addP')) $('#addP').onclick = async () => { history.replaceState(null, '', location.pathname + location.search + '#admin-products'); await renderAdmin(); $('#newP')?.click() };
   $('#sq').oninput = e => { A.sq = e.target.value; draw() }; $('#onlyLow').onchange = e => { A.onlyLow = e.target.checked; draw() }; draw();
+}
+// "36-40, 42" → ['36','37','38','39','40','42']
+const parseSizes = s => uniq(s.split(/[,\s]+/).filter(Boolean).flatMap(x => { const m = x.match(/^(\d{1,3})-(\d{1,3})$/); return m && +m[2] >= +m[1] && m[2] - m[1] < 30 ? Array.from({length: m[2] - m[1] + 1}, (_, i) => String(+m[1] + i)) : [x] }));
+function sizeDlg(p) {
+  const colors = uniq(p.variants.filter(v => v.active).map(v => v.color));
+  const d = dialog(`${head('เพิ่มไซซ์ / สี · ' + p.code)}<div class="shead"><span class="pic">${picture(p)}</span><b>${esc(p.name)}</b></div>
+    <form class="stackv" id="as"><label class="f">สี<input name="color" id="as-c" list="as-list" required maxlength="40" value="${esc(colors[0] || 'ตามรูป')}"><datalist id="as-list">${colors.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+    <label class="f">ไซซ์ (เช่น 45 หรือ 36-40 หรือ 36, 38)<input name="sizes" id="as-s" required></label>
+    <label class="f">จำนวนที่เพิ่ม ต่อไซซ์<input type="number" name="qty" id="as-q" min="0" max="999" value="1" required></label>
+    <p class="sm mute">ไซซ์ที่มีอยู่แล้วจะบวกจำนวนเพิ่มให้</p><p class="err"></p><button class="main">เพิ่มเข้าสต็อก</button></form>`, true);
+  $('#as', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.addSizes(p.id, f.color.trim(), parseSizes(f.sizes), +f.qty)) };
 }
 function stockDlg(v, p, costs) {
   const money_ = is('owner', 'accountant');

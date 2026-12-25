@@ -48,6 +48,13 @@ function demoApi() {
   const A = {
     demo: true, setRole(r) { S.role = r; save() }, reset() { seed() },
     settings: () => clone(S.settings), products: () => clone(S.products), bestSellers: () => { const n = {}; S.orders.filter(o => !['new', 'cancelled'].includes(o.status)).forEach(o => o.items.forEach(i => { const p = V(i.variant_id)[1]?.id; if (p) n[p] = (n[p] || 0) + i.qty })); return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 8).map(Number) }, costs: () => clone(S.costs),
+    addSizes(pid, color, sizes, qty) {
+      need('owner', 'sales', 'stock'); const p = S.products.find(x => x.id === pid); if (!p || !color.trim() || !sizes.length || !(qty >= 0)) fail('bad_input');
+      const costs = p.variants.map(v => S.costs[v.id]).filter(Boolean), c = costs.length ? Math.round(costs.reduce((a, b) => a + b, 0) / costs.length) : 0;
+      uniq(sizes).forEach(size => { let v = p.variants.find(v => v.color === color && v.size === size);
+        if (!v) { v = {id: id(), product_id: pid, color, hex: p.variants.find(x => x.color === color)?.hex || '#cccccc', size, stock: 0, active: true}; p.variants.push(v); S.costs[v.id] = c }
+        v.active = true; if (qty) move(v.id, 'receive', qty, 'เพิ่มจากหน้าสต็อก') });
+    },
     customers() {
       need('owner', 'sales'); const m = new Map((S.customers || []).map(c => [c.phone, {id: c.id, name: c.name, phone: c.phone, address: c.address}]));
       S.orders.filter(o => o.status !== 'cancelled' && o.phone.length >= 8).forEach(o => { const c = m.get(o.phone) || {id: null, name: o.customer_name, phone: o.phone, address: o.address}; m.set(o.phone, c);

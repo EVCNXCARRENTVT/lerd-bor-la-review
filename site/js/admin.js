@@ -2,7 +2,7 @@
 const ROLES = {owner: 'เจ้าของ', sales: 'แอดมินขาย', stock: 'พนักงานสต็อก', accountant: 'บัญชี', driver: 'พนักงานส่ง', pending: 'รอเจ้าของอนุมัติ'};
 const TABS = [['orders', 'ออเดอร์', 'owner sales stock accountant'], ['pos', 'ขายหน้าร้าน/เพจ', 'owner sales'], ['stock', 'สต็อก', 'owner stock accountant sales'], ['products', 'สินค้า', 'owner sales'], ['report', 'ยอดขายและกำไร', 'owner accountant'], ['customers', 'ลูกค้า', 'owner sales'], ['expenses', 'ค่าใช้จ่าย', 'owner accountant'], ['team', 'ทีมงาน', 'owner'], ['settings', 'ตั้งค่า', 'owner accountant'], ['jobs', 'งานส่งของ', 'driver']];
 const ST = {new: ['ใหม่', 'p'], confirmed: ['ยืนยันแล้ว', 'o'], packed: ['แพ็กแล้ว', 'o'], shipping: ['กำลังส่ง', 'o'], delivered: ['ส่งถึงแล้ว', 'g'], cancelled: ['ยกเลิก', 'r']};
-const PAY = {unpaid: ['ยังไม่จ่าย', 'r'], collected: ['คนส่งเก็บเงินแล้ว รอส่งยอด', 'o'], paid: ['จ่ายแล้ว', 'g'], refunded: ['คืนเงินแล้ว', '']};
+const PAY = {unpaid: ['ยังไม่จ่าย', 'r'], collected: ['ขนส่งเก็บเงินแล้ว รอโอน', 'o'], paid: ['จ่ายแล้ว', 'g'], refunded: ['คืนเงินแล้ว', '']};
 const CH = {web: 'เว็บ', page: 'เพจ', store: 'หน้าร้าน'};
 const METHOD = {transfer: 'โอนเงิน', cod: 'เก็บปลายทาง', cash: 'เงินสด'};
 let ME, A = {};
@@ -79,7 +79,7 @@ function orderWhere(o) {
     shipping: o.driver_id ? `ของอยู่กับพนักงานส่ง${driver ? ' ' + driver : ''}` : `ของอยู่กับขนส่ง ${o.courier || ''}${o.tracking ? ' · เลขพัสดุ ' + o.tracking : ''}`,
     delivered: 'ของถึงลูกค้าแล้ว', cancelled: 'ยกเลิกแล้ว ของกลับเข้าสต็อก'}[o.status];
   const money = {unpaid: o.pay_method === 'cod' ? 'ยังไม่เก็บเงิน (เก็บปลายทาง)' : o.slip_path ? 'ลูกค้าแนบสลิปแล้ว รอตรวจเงินเข้า' : 'ยังไม่ได้รับเงิน',
-    collected: 'เงินอยู่กับคนส่ง รอส่งยอดให้ร้าน', paid: 'ร้านรับเงินแล้ว', refunded: 'คืนเงินแล้ว'}[o.pay_status];
+    collected: 'เงินอยู่กับบริษัทขนส่ง รอโอนให้ร้าน', paid: 'ร้านรับเงินแล้ว', refunded: 'คืนเงินแล้ว'}[o.pay_status];
   const what = (e, i) => !i ? 'สั่งซื้อ' : e.s !== h[i - 1].s ? {confirmed: 'ยืนยันออเดอร์', packed: 'แพ็กแล้ว', shipping: 'ส่งของออก', delivered: 'ส่งถึงแล้ว', cancelled: 'ยกเลิก'}[e.s] || e.s : PAY[e.p][0];
   return `<div class="where"><div><b>ของ:</b> ${esc(goods)}</div><div><b>เงิน:</b> ${money}</div>
     ${h.length ? `<details><summary>ประวัติ: ล่าสุด ${esc(h[h.length - 1].by)}</summary>${h.map((e, i) => `<div class="row sp sm"><span>${what(e, i)} · ${esc(e.by)}${e.s === 'shipping' && e.driver && what(e, i) === 'ส่งของออก' ? ' → ' + esc(e.driver) : ''}</span><span class="mute">${when(e.at)}</span></div>`).join('')}</details>` : ''}</div>`;
@@ -323,15 +323,15 @@ async function popular() {
 // เงินปลายทางที่ลูกค้าจ่ายแล้วแต่ขนส่งยังไม่โอนเข้าร้าน (ทุกวันที่)
 function codHeld(orders) {
   const l = orders.filter(o => o.pay_status === 'collected' && o.status !== 'cancelled');
-  return `<section class="panel stackv"><h2>เงิน COD ยังอยู่กับคนส่ง</h2><div class="row sp"><span>${l.length} ออเดอร์ ลูกค้าจ่ายแล้ว ยังไม่โอนเข้าร้าน</span><b class="num">${fmt(l.reduce((a, o) => a + +o.total_lak, 0))}</b></div>
-    ${l.map(o => `<div class="row sp"><span><b>${esc(o.no)}</b> · ${esc(o.customer_name)}<br><span class="sm mute">${esc([o.courier, o.tracking].filter(Boolean).join(' · ') || 'ไรเดอร์ร้าน')}${o.delivered_at ? ' · รับของ ' + when(o.delivered_at) : ''}</span></span><span class="num">${fmt(o.total_cur, o.currency)} <button class="small" data-cod="${o.id}">รับยอดเงินแล้ว</button></span></div>`).join('')}
-    <p class="sm mute">ยังไม่นับเป็นยอดขายจนกว่าจะกด "รับยอดเงินแล้ว"</p></section>`;
+  return `<section class="panel stackv"><h2>เงิน COD ยังอยู่กับบริษัทขนส่ง</h2><div class="row sp"><span>${l.length} ออเดอร์ ลูกค้าจ่ายแล้ว ยังไม่โอนเข้าร้าน</span><b class="num">${fmt(l.reduce((a, o) => a + +o.total_lak, 0))}</b></div>
+    ${l.map(o => `<div class="row sp"><span><b>${esc(o.no)}</b> · ${esc(o.customer_name)}<br><span class="sm mute">${esc([o.courier, o.tracking].filter(Boolean).join(' · ') || 'ไรเดอร์ร้าน')}${o.delivered_at ? ' · รับของ ' + when(o.delivered_at) : ''}</span><br><span class="sm"><b>${o.cod_requested_at ? 'แจ้งถอนแล้ว ' + when(o.cod_requested_at) + ' · รอบริษัทขนส่งโอน' : 'ยังไม่ได้แจ้งถอน'}</b></span></span><span class="num">${fmt(o.total_cur, o.currency)} ${o.cod_requested_at ? `<button class="small main" data-cod="${o.id}">รับยอดเงินแล้ว</button>` : `<button class="small" data-codreq="${o.id}">แจ้งถอนแล้ว</button>`}</span></div>`).join('')}
+    <p class="sm mute">ขั้นตอน: กด "แจ้งถอนแล้ว" เมื่อขอถอนกับบริษัทขนส่ง แล้วกด "รับยอดเงินแล้ว" เมื่อเงินเข้าจริง จึงนับเป็นยอดขาย</p></section>`;
 }
 
 function codPaid(orders) {
   const l = orders.filter(o => o.pay_method === 'cod' && o.pay_status === 'paid' && o.paid_at).sort((a, b) => b.paid_at.localeCompare(a.paid_at)).slice(0, 30);
   return `<section class="panel stackv"><h2>เงิน COD ที่รับเข้าร้านแล้ว</h2>${l.map(o => { const by = [...(o.history || [])].reverse().find(e => e.p === 'paid')?.by;
-    return `<div class="row sp"><span><b>${esc(o.no)}</b> · ${esc(o.customer_name)}<br><span class="sm mute">${esc([o.courier, o.tracking].filter(Boolean).join(' · ') || 'ไรเดอร์ร้าน')}${o.delivered_at ? '<br>ลูกค้ารับของ ' + when(o.delivered_at) : ''}</span><br><span class="sm"><b>ร้านรับเงิน ${when(o.paid_at)}</b>${by ? ' · ยืนยันโดย ' + esc(by) : ''}</span></span><b class="num">${fmt(o.total_cur, o.currency)}</b></div>` }).join('') || '<p class="mute">ยังไม่มีรายการ</p>'}</section>`;
+    return `<div class="row sp"><span><b>${esc(o.no)}</b> · ${esc(o.customer_name)}<br><span class="sm mute">${esc([o.courier, o.tracking].filter(Boolean).join(' · ') || 'ไรเดอร์ร้าน')}${o.delivered_at ? '<br>ลูกค้ารับของ ' + when(o.delivered_at) : ''}</span>${o.cod_requested_at ? '<br><span class="sm mute">แจ้งถอน ' + when(o.cod_requested_at) + '</span>' : ''}<br><span class="sm"><b>ร้านรับเงิน ${when(o.paid_at)}</b>${by ? ' · ยืนยันโดย ' + esc(by) : ''}</span></span><b class="num">${fmt(o.total_cur, o.currency)}</b></div>` }).join('') || '<p class="mute">ยังไม่มีรายการ</p>'}</section>`;
 }
 
 async function viewReport() {
@@ -352,6 +352,7 @@ async function viewReport() {
     <div class="g2"><section class="panel"><h2>ช่องทางขาย</h2>${bars(r.by_channel, x => CH[x.k] + ' (' + x.n + ')', x => +x.v)}</section><section class="panel"><h2>ค่าใช้จ่ายตามหมวด</h2>${bars(r.by_expense, x => x.k, x => +x.v)}</section>
     <section class="panel"><h2>เงินที่รับตามสกุล</h2>${r.by_currency.map(x => `<div class="row sp"><span>${{LAK: 'กีบ', THB: 'บาท', USD: 'ดอลลาร์'}[x.k]} (${x.n} บิล)</span><b class="num">${fmt(x.v, x.k)}</b></div>`).join('') || '<p class="mute">ยังไม่มีข้อมูล</p>'}</section></div>
     <section class="panel"><h2>ยอดขายและกำไรรายรุ่น</h2><div class="scroll"><table><tr><th>รุ่น</th><th class="num">ชิ้น</th><th class="num">ยอดขาย</th><th class="num">กำไร</th></tr>${r.top.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${fmt(x.sales)}</td><td class="num">${fmt(x.profit)}</td></tr>`).join('')}</table></div><p class="sm mute">ยอดขายรายรุ่นยังไม่หักส่วนลดท้ายบิล</p></section>`);
+  $$('[data-codreq]').forEach(b => b.onclick = () => { const o = held.find(o => o.id === +b.dataset.codreq); confirmDlg(`บันทึกว่าแจ้งถอนเงิน ${fmt(o.total_cur, o.currency)} ของ ${o.no} กับบริษัทขนส่งแล้ว`, () => api.requestCod(o.id)) });
   $$('[data-cod]').forEach(b => b.onclick = () => { const o = held.find(o => o.id === +b.dataset.cod); confirmDlg(`ยืนยันว่าได้รับเงิน ${fmt(o.total_cur, o.currency)} ของ ${o.no}`, () => api.confirmPay(o.id)) });
   $$('[data-r]').forEach(b => b.onclick = () => { [A.from, A.to] = b.dataset.r.split('|'); viewReport() });
   for (const k of ['from', 'to']) $('#r-' + k).onchange = e => { if (!e.target.value) return; A[k] = e.target.value; if (A.from > A.to) A.from = A.to = e.target.value; viewReport() };

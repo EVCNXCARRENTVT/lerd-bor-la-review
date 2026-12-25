@@ -166,4 +166,10 @@ await f(null,'customer_cancel',c_tk,c_oid);await bad(f(null,'customer_cancel',c_
 await db.exec('reset role');
 assert.equal((await db.query('select stock from variants where id=$1',[c_vv])).rows[0].stock,50);
 ok('ลูกค้ายกเลิกออเดอร์ของตัวเองและสต็อกคืน');
+await db.exec('reset role');
+await db.exec(fs.readFileSync(new URL('../db/codreq.sql',import.meta.url),'utf8'));
+const c_o=(await db.query("select id from orders limit 1")).rows[0].id;
+await db.query("update orders set status='delivered',pay_status='collected' where id=$1",[c_o]);
+await bad(f('stock','request_cod',c_o),/forbidden/);await f('accountant','request_cod',c_o);await bad(f('accountant','request_cod',c_o),/bad_status/);
+ok('บันทึกการแจ้งถอนเงิน COD ได้');
 console.log(n,'passed');

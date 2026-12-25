@@ -55,6 +55,7 @@ function demoApi() {
         if (!v) { v = {id: id(), product_id: pid, color, hex: p.variants.find(x => x.color === color)?.hex || '#cccccc', size, stock: 0, active: true}; p.variants.push(v); S.costs[v.id] = c }
         v.active = true; if (qty) move(v.id, 'receive', qty, 'เพิ่มจากหน้าสต็อก') });
     },
+    requestCod(oid) { need('owner', 'accountant'); const o = S.orders.find(o => o.id === oid); if (!o || o.pay_status !== 'collected' || o.cod_requested_at) fail('bad_status'); o.cod_requested_at = now() },
     customers() {
       need('owner', 'sales'); const m = new Map((S.customers || []).map(c => [c.phone, {id: c.id, name: c.name, phone: c.phone, address: c.address}]));
       S.orders.filter(o => o.status !== 'cancelled' && o.phone.length >= 8).forEach(o => { const c = m.get(o.phone) || {id: null, name: o.customer_name, phone: o.phone, address: o.address}; m.set(o.phone, c);

@@ -281,10 +281,18 @@ function removeDlg(p) {
 function stockDlg(v, p, costs) {
   const money_ = is('owner', 'accountant');
   const d = dialog(`${head(vlabel(v, p))}<p>คงเหลือ <b>${v.stock}</b> ชิ้น${costs ? ` · ต้นทุนเฉลี่ย ${fmt(costs[v.id] || 0)}` : ''}</p>
-    <form class="stackv" id="rc"><h3>รับของเข้า</h3><div class="g2"><label class="f">จำนวน (ชิ้น)<input name="qty" id="rc-q" type="number" min="1" required></label>${money_ ? `<label class="f">ต้นทุนต่อชิ้น<input name="cost" id="rc-c" type="number" min="0" step="any" placeholder="เว้นว่าง = เท่าเดิม"></label><label class="f">สกุลเงินที่ซื้อ<select name="cur" id="rc-u">${opts({THB: 'บาท', LAK: 'กีบ', USD: 'ดอลลาร์'})}</select></label>` : ''}</div><label class="f">หมายเหตุ<input name="note" id="rc-n" placeholder="เช่น ล็อตจากร้านส่ง"></label><button class="main">รับเข้าสต็อก</button></form>
-    ${is('owner', 'stock') ? `<form class="stackv" id="ad"><h3>ปรับยอดตามที่นับจริง</h3><div class="g2"><label class="f">นับได้ (ชิ้น)<input name="n" id="ad-n" type="number" min="0" required></label><label class="f">เหตุผล<input name="note" id="ad-r" required></label></div><button>ปรับยอด</button></form>` : ''}<p class="err"></p>`, true);
+    ${is('owner', 'stock') ? `<form class="stackv" id="ad"><h3>แก้จำนวนในสต็อก</h3>
+      <div class="step"><button type="button" data-step="-1" aria-label="ลด">−</button><input name="n" id="ad-n" type="number" min="0" inputmode="numeric" required value="${v.stock}" aria-label="จำนวนคงเหลือ"><button type="button" data-step="1" aria-label="เพิ่ม">+</button></div>
+      <button type="button" class="danger" id="ad-0">ของหมด (ตั้งเป็น 0)</button><button class="main">บันทึกจำนวน</button></form>` : ''}
+    <form class="stackv" id="rc"><h3>รับของเข้า (ล็อตใหม่)</h3><div class="g2"><label class="f">จำนวน (ชิ้น)<input name="qty" id="rc-q" type="number" min="1" required></label>${money_ ? `<label class="f">ต้นทุนต่อชิ้น<input name="cost" id="rc-c" type="number" min="0" step="any" placeholder="เว้นว่าง = เท่าเดิม"></label><label class="f">สกุลเงินที่ซื้อ<select name="cur" id="rc-u">${opts({THB: 'บาท', LAK: 'กีบ', USD: 'ดอลลาร์'})}</select></label>` : ''}</div><label class="f">หมายเหตุ<input name="note" id="rc-n" placeholder="เช่น ล็อตจากร้านส่ง"></label><button class="main">รับเข้าสต็อก</button></form>
+<p class="err"></p>`, true);
   $('#rc', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.receive(v.id, +f.qty, f.cost ? +f.cost : null, f.cur || 'LAK', f.note), 'รับของเข้าแล้ว') };
-  if ($('#ad', d)) $('#ad', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.adjust(v.id, +f.n, f.note), 'ปรับยอดแล้ว') };
+  if ($('#ad', d)) {
+    const n = $('#ad-n', d), save = (btn, q) => act(btn, () => api.adjust(v.id, q, 'แก้จำนวนในหน้าสต็อก'), q ? 'บันทึกจำนวนแล้ว' : 'ตั้งเป็นของหมดแล้ว');
+    $$('[data-step]', d).forEach(b => b.onclick = () => { n.value = Math.max(0, (+n.value || 0) + +b.dataset.step) });
+    $('#ad-0', d).onclick = e => save(e.currentTarget, 0);
+    $('#ad', d).onsubmit = e => { e.preventDefault(); save(e.submitter, +n.value) };
+  }
 }
 
 async function viewProducts() {

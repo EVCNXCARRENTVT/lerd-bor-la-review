@@ -243,3 +243,4 @@ img.qr{max-width:280px;width:100%;margin:auto;display:block}
 .pd .gal{position:relative}.gal .pnum{position:absolute;right:10px;bottom:10px;background:#0007;color:#fff;font-size:13px;padding:2px 10px;border-radius:99px;pointer-events:none}
 a.wa{background:#1faa53;color:#fff;border-radius:8px;padding:8px 14px;text-decoration:none;font-weight:700;white-space:nowrap}
 .row.nw{border-top:1px solid var(--line);padding-top:8px}
+.step{display:grid;grid-template-columns:64px 1fr 64px;gap:8px}.step button{font-size:28px;font-weight:700;min-height:56px}.step input{text-align:center;font-size:24px;font-weight:700}

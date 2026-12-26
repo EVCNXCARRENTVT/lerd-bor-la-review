@@ -303,7 +303,7 @@ function stockDlg(v, p, costs) {
 }
 
 async function viewProducts() {
-  const prods = await api.products();
+  const prods = (await api.products()).filter(p => !p.deleted);
   page(`<div class="row sp"><h1>สินค้า ${prods.length} รุ่น</h1><button class="main" id="newP">เพิ่มรุ่นใหม่</button></div><div class="grid">${prods.map(p => `<button class="card" data-ed="${p.id}"><span class="pic">${picture(p)}${p.active ? '' : '<em>ซ่อนอยู่</em>'}</span><span><b>${esc(p.code)}</b> ${esc(p.name)}</span><span class="price">${isThb(p) ? fmt(p.price_thb, 'THB') : +p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้งราคา'}</span><span class="sm mute">${p.variants.filter(v => v.active).reduce((a, v) => a + v.stock, 0)} ชิ้นในสต็อก</span></button>`).join('') || '<p class="empty">ยังไม่มีสินค้า กด "เพิ่มรุ่นใหม่" เพื่อเริ่ม</p>'}</div>`);
   $('#newP').onclick = () => productForm();
   $$('[data-ed]').forEach(b => b.onclick = () => productForm(prods.find(p => p.id === +b.dataset.ed)));
@@ -345,6 +345,10 @@ function productForm(p) {
     $$('[data-del]', d).forEach(b => b.onclick = () => { imgs.splice(+b.dataset.del, 1); drawI() });
     drawC();
   };
+  if (p && is('owner')) {
+    $('#pf', d).insertAdjacentHTML('afterend', '<p><button type="button" class="small danger" id="pdel">ลบสินค้านี้</button></p>');
+    $('#pdel', d).onclick = () => confirmDlg(`ลบ ${p.code} ${p.name} ออกจากรายการถาวร ของในสต็อกของรุ่นนี้จะหายไปด้วย`, () => api.deleteProduct(p.id));
+  }
   drawI();
   let clip = p?.video_url || '';
   const drawV = () => {

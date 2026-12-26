@@ -41,6 +41,7 @@ function liveApi(cfg) {
     orders: async () => un(await sb.from('orders').select('*, items:order_items(*)').order('id', {ascending: false}).limit(500)),
     createSale: p => rpc('create_sale', {p}), setStatus: (id, st, p = {}) => rpc('set_order_status', {p_id: id, p_status: st, p}), confirmPay: id => rpc('confirm_payment', {p_id: id}), requestCod: id => rpc('request_cod', {p_id: id}),
     saveProduct: p => rpc('save_product', {p}),
+    deleteProduct: id => rpc('delete_product', {p_id: id}),
     receive: (v, q, c, cur, note) => rpc('receive_stock', {p_variant: v, p_qty: q, p_cost: c, p_currency: cur, p_note: note}),
     adjust: (v, n, note) => rpc('adjust_stock', {p_variant: v, p_count: n, p_note: note}),
     moves: async () => un(await sb.from('stock_moves').select('*').order('id', {ascending: false}).limit(100)),

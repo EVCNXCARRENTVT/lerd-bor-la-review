@@ -243,4 +243,16 @@ await f('owner','save_product',{id:rn,code:'E1',name:'e',price_lak:1,renames:[{f
 await db.exec('reset role');
 assert.deepEqual((await db.query("select color,stock,active from variants where product_id=$1 order by color",[rn])).rows,[{color:'b',stock:0,active:false},{color:'c',stock:3,active:true}]);
 ok('เปลี่ยนชื่อสีสต็อกตามไป เอาสีออกตัดสต็อก');
+await db.exec('reset role');
+await db.exec(fs.readFileSync(new URL('../db/deleteproduct.sql',import.meta.url),'utf8'));
+const delNew=await f('owner','save_product',{code:'del1',name:'d',price_lak:1,variants:[{color:'a',hex:'#000000',size:'36'}]});
+await f('owner','add_sizes',delNew,'a',JSON.stringify(['36']),2);
+await bad(f('sales','delete_product',delNew),/forbidden/);
+await f('owner','delete_product',delNew);
+await db.exec('reset role');
+assert.equal((await db.query("select count(*)::int c from products where id=$1",[delNew])).rows[0].c,0);
+await f('owner','delete_product',pid);
+await db.exec('reset role');
+assert.deepEqual((await db.query("select deleted,active from products where id=$1",[pid])).rows[0],{deleted:true,active:false});
+ok('ลบสินค้า: ไม่เคยขายลบจริง เคยขายซ่อนถาวร');
 console.log(n,'passed');

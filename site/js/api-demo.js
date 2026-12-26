@@ -150,6 +150,9 @@ function demoApi() {
       need('owner', 'sales', 'accountant'); const o = S.orders.find(o => o.id === oid);
       if (o.status === 'cancelled' || !(o.pay_status === 'unpaid' || o.pay_status === 'collected' && role() !== 'sales')) fail('bad_status'); o.pay_status = 'paid'; o.paid_at = now(); log(o);
     },
+    deleteProduct(pid) { need('owner'); const i = S.products.findIndex(x => x.id === pid); if (i < 0) fail('not_found'); const p = S.products[i];
+      if (p.reviews?.length || S.orders.some(o => o.items.some(it => p.variants.some(v => v.id === it.variant_id)))) { p.active = false; p.deleted = true; p.code += '~' + p.id; p.variants.forEach(v => { v.stock = 0; v.active = false }) }
+      else S.products.splice(i, 1) },
     saveProduct(p) {
       need('owner', 'sales'); const code = p.code.trim().toUpperCase(); if (!code || !p.name.trim() || !(p.price_lak >= 0)) fail('bad_input');
       if (S.products.some(x => x.code === code && x.id !== p.id)) fail('duplicate');

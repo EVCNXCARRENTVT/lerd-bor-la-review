@@ -15,6 +15,7 @@ function liveApi(cfg) {
       const m = new Map(p.map(x => [x.id, {...x, variants: [], reviews: []}])); v.forEach(x => m.get(x.product_id)?.variants.push(x)); r.forEach(x => m.get(x.product_id)?.reviews.push(x)); return [...m.values()];
     },
     bestSellers: () => rpc('best_sellers'),
+    setPriceThb: (id, price, old, cost, lak, oldLak) => rpc('set_price_thb', {p_product: id, p_price: price, p_old: old, p_cost: cost, p_price_lak: lak, p_old_lak: oldLak}),
     removeSizes: (id, color, sizes) => rpc('remove_sizes', {p_product: id, p_color: color, p_sizes: sizes}),
     addSizes: (id, color, sizes, qty) => rpc('add_sizes', {p_product: id, p_color: color, p_sizes: sizes, p_qty: qty}),
     voucherTypes: () => rpc('voucher_types'), addVoucherType: (t, a, d) => rpc('add_voucher_type', {p_title: t, p_amount: a, p_days: d}), removeVoucherType: id => rpc('remove_voucher_type', {p_id: id}),

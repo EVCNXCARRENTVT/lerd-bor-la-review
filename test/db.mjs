@@ -222,4 +222,17 @@ assert.equal(await f('stock','remove_sizes',pidA,'ดำ',JSON.stringify(['45'])
 await db.exec('reset role');
 assert.deepEqual((await db.query("select active,stock from variants where product_id=$1 and color='ดำ' and size='45'",[pidA])).rows[0],{active:false,stock:0});
 ok('ลบไซซ์ที่ยังมีตัวเลขสต็อกได้');
+await db.exec('reset role');
+await db.exec(fs.readFileSync(new URL('../db/thb.sql',import.meta.url),'utf8'));
+await f('owner','set_price_thb',pidA,234,300,100,null,null);
+await db.exec('reset role');
+const one=async()=>(await db.query('select price_lak::int a,old_price_lak::int b from products where id=$1',[pidA])).rows[0];
+const rate=+(await db.query('select thb_lak from settings')).rows[0].thb_lak;
+assert.deepEqual(await one(),{a:234*rate,b:300*rate});
+await db.query('update settings set thb_lak=$1 where id=1',[rate+10]);
+assert.equal((await one()).a,234*(rate+10));
+await f('owner','set_price_thb',pidA,null,null,null,90000,null);
+await db.exec('reset role');
+assert.deepEqual(await one(),{a:90000,b:null});
+ok('ราคาเป็นบาท เปลี่ยนเรทแล้วราคากีบตาม');
 console.log(n,'passed');

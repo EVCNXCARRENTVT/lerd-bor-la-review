@@ -52,7 +52,9 @@ const lineIcon = c => `<svg class="li-ic" viewBox="0 0 34 34" aria-hidden="true"
 const catGroup = (title, list) => `<h3>${title}</h3><nav class="circles">${list.map(c => `<button data-cat="${c}"${c === cat ? ' class="on"' : ''}><span>${c === 'all' ? icon('menu') : catPic(c === 'shoes' ? 'heels' : c)}</span>${c === 'shoes' ? t('allShoes') : t(c)}</button>`).join('')}</nav>`;
 const catPic = c => { const p = PRODS.find(p => p.category === c && imgUrl(p.image_url)); if (p) return picture(p); return lineIcon(c) };
 const priced = p => +p.price_lak > 0;
-const priceTag = p => priced(p) ? show(p.price_lak) : ''; // ยังไม่ตั้งราคา ไม่เขียนอะไร
+const unit = p => isThb(p) ? fmt(p.price_thb, 'THB') : show(p.price_lak);
+const oldUnit = p => isThb(p) && +p.old_price_thb ? fmt(p.old_price_thb, 'THB') : show(p.old_price_lak);
+const priceTag = p => priced(p) ? unit(p) : ''; // ยังไม่ตั้งราคา ไม่เขียนอะไร
 // ไซซ์ที่มี: สินค้าที่ตั้งราคาแล้วนับเฉพาะที่มีของ ตัวเลขเรียงติดกันย่อเป็นช่วง
 function sizeText(p) {
   const l = uniq(live(p).filter(v => !priced(p) || v.stock > 0).map(v => v.size)).sort(sizeSort);
@@ -122,7 +124,7 @@ function drawGrid() {
     const vs = live(p), out = priced(p) && !vs.some(v => v.stock > 0), dots = uniq(vs.filter(v => v.color !== 'ตามรูป').map(v => hex(v.hex))), off = offPct(p), fav = favs.includes(p.id);
     return `<article class="card"><div class="pic"><button class="open" data-prod="${p.id}" aria-label="${esc(pname(p))}">${picture(p, fcolor && vs.find(v => v.color === fcolor)?.hex)}</button>${out ? `<em class="sold">${t('sold')}</em>` : off ? `<em>-${off}%</em>` : coming(p) ? `<em class="nw">${tm('coming')}</em>` : isNew(p) ? `<em class="nw">${tm('new')}</em>` : ''}<button class="heart${fav ? ' on' : ''}" data-fav="${p.id}" aria-pressed="${fav}" aria-label="${tm('fav')}">${icon('heart')}</button></div>
       <p class="nm">${esc(pname(p))}</p><p class="sz">${sizeText(p) ? `${t('size')} <b>${esc(sizeText(p))}</b>` : '&nbsp;'}</p><div class="dots">${dots.map(c => `<i style="background:${c}"></i>`).join('')}${rated(p).length ? `<span class="sm">★ ${avg(rated(p)).toFixed(1)} (${rated(p).length})</span>` : ''}</div>
-      <div class="buy"><span class="price${off ? ' cut' : ''}">${priceTag(p)}${off ? `<s>${show(p.old_price_lak)}</s>` : ''}</span><button class="qa" data-prod="${p.id}" aria-label="${t('add')}"${out ? ' disabled' : ''}>${icon('bag')}</button></div></article>`;
+      <div class="buy"><span class="price${off ? ' cut' : ''}">${priceTag(p)}${off ? `<s>${oldUnit(p)}</s>` : ''}</span><button class="qa" data-prod="${p.id}" aria-label="${t('add')}"${out ? ' disabled' : ''}>${icon('bag')}</button></div></article>`;
   }).join('') || `<div class="empty"><p>${favOnly ? tm('noFav') : PRODS.length ? t('none') : tm('soon')}</p>${filtered ? `<button data-act="clear">${tm('clear')}</button>` : ''}</div>`;
 }
 document.addEventListener('click', e => {

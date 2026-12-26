@@ -48,6 +48,12 @@ function demoApi() {
   const A = {
     demo: true, setRole(r) { S.role = r; save() }, reset() { seed() },
     settings: () => clone(S.settings), products: () => clone(S.products), bestSellers: () => { const n = {}; S.orders.filter(o => !['new', 'cancelled'].includes(o.status)).forEach(o => o.items.forEach(i => { const p = V(i.variant_id)[1]?.id; if (p) n[p] = (n[p] || 0) + i.qty })); return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 8).map(Number) }, costs: () => clone(S.costs),
+    setPriceThb(pid, price, old, cost, lak, oldLak) {
+      need('owner', 'sales'); const p = S.products.find(x => x.id === pid);
+      if (price == null) { if (p.price_thb) Object.assign(p, {price_thb: null, old_price_thb: null, price_lak: lak, old_price_lak: oldLak > lak ? oldLak : null}); return }
+      const r = +S.settings.thb_lak; Object.assign(p, {price_thb: price, old_price_thb: old > price ? old : null, price_lak: Math.round(price * r), old_price_lak: old > price ? Math.round(old * r) : null});
+      if (cost > 0 && role() === 'owner') p.variants.forEach(v => S.costs[v.id] = Math.round(cost * r));
+    },
     removeSizes(pid, color, sizes) {
       need('owner', 'sales', 'stock'); const p = S.products.find(x => x.id === pid); if (!p || !sizes.length) fail('bad_input');
       p.variants.filter(v => v.active && (!color || v.color === color) && sizes.includes(v.size)).forEach(v => { if (v.stock) move(v.id, 'adjust', -v.stock, 'ลบไซซ์ออกจากรุ่น'); v.active = false });
@@ -174,7 +180,8 @@ function demoApi() {
     expenses: (a, b) => clone(S.expenses.filter(e => e.spent_on >= a && e.spent_on <= b).sort((x, y) => y.spent_on.localeCompare(x.spent_on))),
     addExpense(p) { need('owner', 'accountant'); if (!(p.amount > 0)) fail('bad_input'); S.expenses.push({...p, id: id(), amount_lak: Math.round(p.amount * rateOf(S.settings, p.currency)), by_name: NAMES[role()]}) },
     delExpense(i) { need('owner', 'accountant'); S.expenses = S.expenses.filter(e => e.id !== i) },
-    saveSettings(p) { need('owner', 'accountant'); Object.assign(S.settings, role() === 'owner' ? p : {thb_lak: p.thb_lak, usd_lak: p.usd_lak}) },
+    saveSettings(p) { need('owner', 'accountant'); Object.assign(S.settings, role() === 'owner' ? p : {thb_lak: p.thb_lak, usd_lak: p.usd_lak});
+      S.products.filter(x => x.price_thb).forEach(x => { x.price_lak = Math.round(x.price_thb * S.settings.thb_lak); x.old_price_lak = x.old_price_thb ? Math.round(x.old_price_thb * S.settings.thb_lak) : null }) },
     staff: () => clone(S.staff.filter(s => role() === 'owner' || s.role === 'driver')),
     setStaff(u, n, r) { need('owner'); if (u === 'u-owner' && r !== 'owner') fail('own_role'); Object.assign(S.staff.find(s => s.user_id === u), {name: n, role: r}) },
     upload: b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b) }), signOut() {}

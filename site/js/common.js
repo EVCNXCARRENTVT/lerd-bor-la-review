@@ -11,6 +11,8 @@ const fmt = (n, cur = 'LAK') => (n < 0 ? '-' : '') + CUR[cur] + Math.abs(+n || 0
 const rateOf = (s, cur) => cur === 'THB' ? +s.thb_lak : cur === 'USD' ? +s.usd_lak : 1;
 const conv = (lak, s, cur) => { const f = cur === 'USD' ? 100 : 1; return Math.round(lak / rateOf(s, cur) * f) / f };
 const money = (lak, s, cur) => fmt(conv(lak, s, cur), cur);
+// สินค้าที่ตั้งราคาเป็นบาท แสดงเป็นบาทเสมอ
+const isThb = p => +p.price_thb > 0;
 const cleanPhone = p => String(p || '').replace(/[^0-9+]/g, '');
 const TZ = 'Asia/Vientiane';
 const today = (off = 0) => new Date(Date.now() + off * 864e5).toLocaleDateString('en-CA', {timeZone: TZ});

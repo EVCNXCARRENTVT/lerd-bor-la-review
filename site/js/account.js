@@ -21,7 +21,7 @@ function productDlg(p, color, size, shot, qty = 1) {
     ${imgs.length > 1 || clip ? `<div class="thumbs">${imgs.map((u, i) => `<button data-shot="${i}" class="${i === shot ? 'on' : ''}" aria-label="${i + 1}"><img src="${imgUrl(u)}" alt=""></button>`).join('')}${clip ? `<button data-shot="${imgs.length}" class="clip${shot === imgs.length ? ' on' : ''}" aria-label="${tm('clip')}">▶<small>${tm('clip')}</small></button>` : ''}</div>` : ''}
     <div class="pic">${clip && shot === imgs.length ? `<video src="${clip}" controls autoplay muted playsinline></video>` : imgs.length ? `<img src="${imgUrl(imgs[shot] || imgs[0])}" alt="${esc(pname(p))}">` : picture(p, mine[0]?.hex)}</div></div>
     <div class="stackv"><p class="mute sm">SKU: ${esc(p.code)}${rv.length ? ` · ${stars(avg(rv))} (${rv.length})` : ''}</p>
-    ${sale ? `<p class="bigp">${show(p.price_lak)}${off ? ` <s>${show(p.old_price_lak)}</s> <em>-${off}%</em>` : ''}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}
+    ${sale ? `<p class="bigp">${unit(p)}${off ? ` <s>${oldUnit(p)}</s> <em>-${off}%</em>` : ''}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}
     ${real ? `<div class="stackv"><span><b>${t('color')}:</b> ${esc(color)}</span><div class="opt">${colors.map(c => `<button data-c="${esc(c)}" class="${c === color ? 'on' : ''}${sale && gone(c) ? ' oos' : ''}" aria-pressed="${c === color}">${imgUrl(p.color_images?.[c]) ? `<img src="${imgUrl(p.color_images[c])}" alt="">` : `<i style="background:${hex(vs.find(v => v.color === c).hex)}"></i>`}${esc(c)}${sale && gone(c) ? ` <small>${t('sold')}</small>` : ''}</button>`).join('')}</div></div>` : ''}
     <div class="stackv"><span><b>${t('size')}</b></span><div class="opt pill">${mine.map(m => `<button data-s="${esc(m.size)}" class="${m === v ? 'on' : ''}${sale && !m.stock ? ' oos' : ''}" aria-pressed="${m === v}">${esc(m.size)}</button>`).join('')}</div>
     ${goneText ? `<p class="gone" role="alert">${esc(goneText)}</p>` : ''}<span class="sm mute">${goneText || !sale ? '&nbsp;' : v ? (v.stock <= +SET.low_stock ? t('left', v.stock) : '&nbsp;') : mine.some(m => m.stock) ? t('pick') : t('sold')}</span></div>
@@ -54,12 +54,14 @@ let myVouchers = [], useVoucher = 0;
 const voucherOff = sub => Math.min(+myVouchers.find(v => v.id === useVoucher)?.amount_lak || 0, sub);
 function totals(method, zone = 0) {
   const rows = cart.map(i => ({...i, x: find(i.variant_id)})).filter(r => r.x);
+  // ตะกร้าที่มีแต่สินค้าบาท คิดยอดและจ่ายเป็นบาท
+  const code = rows.length && rows.every(r => isThb(r.x[1])) ? 'THB' : cur, show = lak => money(lak, SET, code);
   const sub = rows.reduce((a, r) => a + r.qty * r.x[1].price_lak, 0), cod = method === 'cod';
   const ship = zone ? +expressFees()[zone - 1] : +SET.free_ship_lak && sub >= +SET.free_ship_lak ? 0 : +SET.shipping_lak, off = method ? voucherOff(sub) : 0, all = sub + (cod ? codFee(sub) : 0) + (method ? ship : 0) - off;
   const row = (a, b) => `<span>${a}</span><span>${b}</span>`;
-  return {rows, all, html: `<div class="sum num">${method ? row(t('sub'), show(sub)) : ''}${off ? row(tm('voucher'), '-' + show(off)) : ''}${!method ? '' : (cod ? row(tm('codFee'), show(codFee(sub))) : '') + row(zone ? tm('express') : t('ship'), ship ? show(ship) : t('free'))}<span class="t">${method ? t('total') : t('sub')}</span><span class="t">${show(all)}</span></div>${method ? '' : `<p class="sm mute">${tm('feeLater')}</p>`}`};
+  return {rows, all, code, show, html: `<div class="sum num">${method ? row(t('sub'), show(sub)) : ''}${off ? row(tm('voucher'), '-' + show(off)) : ''}${!method ? '' : (cod ? row(tm('codFee'), show(codFee(sub))) : '') + row(zone ? tm('express') : t('ship'), ship ? show(ship) : t('free'))}<span class="t">${method ? t('total') : t('sub')}</span><span class="t">${show(all)}</span></div>${method ? '' : `<p class="sm mute">${tm('feeLater')}</p>`}`};
 }
-const lines = (rows, edit) => `<div>${rows.map(({x: [v, p], qty}) => `<div class="li"><span class="pic">${picture(p, v.hex, v.color)}</span><div><b>${esc(pname(p))}</b><div class="sm mute">${v.color === 'ตามรูป' ? '' : esc(v.color) + ' · '}${t('size')} ${esc(v.size)} · ${show(p.price_lak)}</div></div>${edit ? `<div class="qty"><button data-q="-1" data-v="${v.id}" aria-label="ลด">−</button><b>${qty}</b><button data-q="1" data-v="${v.id}" aria-label="เพิ่ม"${qty >= v.stock ? ' disabled' : ''}>+</button></div>` : `<b>× ${qty}</b>`}<button type="button" class="link rm" data-rm="${v.id}">${tm('remove')}</button></div>`).join('')}</div>`;
+const lines = (rows, edit) => `<div>${rows.map(({x: [v, p], qty}) => `<div class="li"><span class="pic">${picture(p, v.hex, v.color)}</span><div><b>${esc(pname(p))}</b><div class="sm mute">${v.color === 'ตามรูป' ? '' : esc(v.color) + ' · '}${t('size')} ${esc(v.size)} · ${unit(p)}</div></div>${edit ? `<div class="qty"><button data-q="-1" data-v="${v.id}" aria-label="ลด">−</button><b>${qty}</b><button data-q="1" data-v="${v.id}" aria-label="เพิ่ม"${qty >= v.stock ? ' disabled' : ''}>+</button></div>` : `<b>× ${qty}</b>`}<button type="button" class="link rm" data-rm="${v.id}">${tm('remove')}</button></div>`).join('')}</div>`;
 const bindRemove = (d, redraw) => $$('[data-rm]', d).forEach(b => b.onclick = () => { cart = cart.filter(i => i.variant_id !== +b.dataset.rm); saveCart(); redraw() });
 function cartDlg() {
   const {rows, html} = totals();
@@ -96,7 +98,7 @@ async function slipName(file) {
 }
 function payDlg(info, method = 'cod') {
   const zone = zoneOf(info.ship), chosen = shipOptions().find(o => o[0] === info.ship);
-  const {rows, html, all} = totals(method, zone); if (!rows.length) return cartDlg();
+  const {rows, html, all, code, show} = totals(method, zone); if (!rows.length) return cartDlg();
   const qr = imgUrl(SET.qr_url), tr = method === 'transfer';
   const d = dialog(`${head(tm('payTitle'))}<button class="small" id="bk">‹ ${tm('shipTo')}</button>
     <p class="box">${esc(info.name)} · ${esc(info.phone)}<br>${esc(info.address)}<br><b>${esc(chosen?.[1])}</b></p>
@@ -111,7 +113,7 @@ function payDlg(info, method = 'cod') {
     e.preventDefault(); const file = $('#slip', d)?.files[0];
     busy(e.submitter, async () => {
       const slip = file ? await api.uploadSlip(await shrink(file), await slipName(file)) : '';
-      const req = {...info, pay_method: method, express: zone || '', courier: zone ? '' : couriers()[+String(info.ship).slice(1)], slip, currency: cur, token: tok(), items: rows.map(r => ({variant_id: r.variant_id, qty: r.qty}))};
+      const req = {...info, pay_method: method, express: zone || '', courier: zone ? '' : couriers()[+String(info.ship).slice(1)], slip, currency: code, token: tok(), items: rows.map(r => ({variant_id: r.variant_id, qty: r.qty}))};
       const o = useVoucher ? await api.placeOrderVoucher(req, useVoucher) : await api.placeOrder(req);
       useVoucher = 0;
       cart = []; saveCart(); await loadShop(); renderShop();

@@ -15,7 +15,7 @@ async function route() {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const {act: a, cat: c, prod, tab} = b.dataset;
-  if (c) { cat = c; $$('[data-cat]').forEach(x => x.classList.toggle('on', x === b)); drawGrid() }
+  if (c) { cat = c; $$('[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === cat)); if ($('#catName')) { $('#catName').textContent = t(cat); $('.catbox').open = false } drawGrid() }
   else if (prod) productDlg(PRODS.find(p => p.id === +prod));
   else if (tab) location.hash = 'admin-' + tab;
   else if (a === 'cart') cartDlg();

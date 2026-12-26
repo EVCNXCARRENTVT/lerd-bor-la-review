@@ -226,3 +226,7 @@ img.qr{max-width:280px;width:100%;margin:auto;display:block}
 .attr{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px}.attr b{font-size:17px}.attr .q{color:var(--pinkd);font-weight:800;font-size:17px}
 .zoom img,.zoom svg{width:100%;height:auto;max-height:70vh;object-fit:contain}.shead{display:flex;gap:10px;align-items:center;margin-bottom:8px}.shead h2{margin:0}.shead .pic{width:72px;height:72px;flex:none;border-radius:8px;overflow:hidden;background:var(--blush);display:block}
 .gift{display:flex;gap:12px;align-items:center;margin-top:8px;padding:10px;border:1.5px dashed var(--gold);border-radius:10px;background:var(--goldl)}.gift b{font-size:18px;color:var(--pinkd)}
+.catbox{width:min(100% - 2*max(16px,3vw),1192px);margin:10px auto 0;background:#fff;border-radius:8px}
+.catbox summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;cursor:pointer;list-style:none}.catbox summary::-webkit-details-marker{display:none}
+.catbox summary svg{width:22px;height:22px}.catbox summary span{margin-left:auto;color:var(--pink)}.catbox summary span::after{content:' ▾'}.catbox[open] summary span::after{content:' ▴'}
+.shop .catbox .circles{width:100%;margin:0;padding-top:4px}.circles button.on{background:none;color:var(--pink);font-weight:700}

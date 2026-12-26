@@ -25,7 +25,7 @@ function liveApi(cfg) {
     register: (n, ph, pin) => rpc('customer_register', {p_name: n, p_phone: ph, p_pin: pin}), login: (ph, pin) => rpc('customer_login', {p_phone: ph, p_pin: pin}),
     account: t => rpc('customer_me', {p_token: t}), saveAccount: (t, n, a) => rpc('customer_save', {p_token: t, p_name: n, p_address: a}), logout: t => rpc('customer_logout', {p_token: t}), cancelOrder: (t, id) => rpc('customer_cancel', {p_token: t, p_id: id}),
     addReview: p => rpc('add_review', {p}), setReview: (id, v) => rpc('set_review', {p_id: id, p_visible: v}),
-    setImages: (id, images) => rpc('set_product_images', {p_id: id, p_images: images}), setPin: (ph, pin) => rpc('set_customer_pin', {p_phone: ph, p_pin: pin}), track: (no, ph) => rpc('track_order', {p_no: no, p_phone: ph}),
+    setVideo: (id, url) => rpc('set_product_video', {p_id: id, p_url: url}), reviewPhotos: id => rpc('review_photos', {p_product: id}), setImages: (id, images) => rpc('set_product_images', {p_id: id, p_images: images}), setPin: (ph, pin) => rpc('set_customer_pin', {p_phone: ph, p_pin: pin}), track: (no, ph) => rpc('track_order', {p_no: no, p_phone: ph}),
     async me() {
       const {data: {session}} = await sb.auth.getSession(); if (!session) return null;
       return un(await sb.from('staff').select('*').eq('user_id', session.user.id).maybeSingle());
@@ -52,6 +52,11 @@ function liveApi(cfg) {
     },
     slipUrl: async path => un(await sb.storage.from('slips').createSignedUrl(path, 300)).signedUrl,
     staff: async () => un(await sb.from('staff').select('*').order('created_at')), setStaff: (u, n, r) => rpc('set_staff', {p_user: u, p_name: n, p_role: r}),
+    async uploadVideo(file) {
+      const ext = {'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm'}[file.type]; if (!ext) throw new Error('bad_input');
+      const path = `${crypto.randomUUID()}.${ext}`; un(await sb.storage.from('products').upload(path, file, {contentType: file.type, cacheControl: '31536000'}));
+      return sb.storage.from('products').getPublicUrl(path).data.publicUrl;
+    },
     async upload(blob) {
       const path = crypto.randomUUID() + '.jpg'; un(await sb.storage.from('products').upload(path, blob, {contentType: 'image/jpeg', cacheControl: '31536000'}));
       return sb.storage.from('products').getPublicUrl(path).data.publicUrl;

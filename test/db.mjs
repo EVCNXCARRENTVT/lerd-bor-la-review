@@ -204,4 +204,15 @@ await f('owner','set_notify','whatsapp','123456','+8562077606261',21,true);await
 await db.exec('reset role');
 assert.equal((await db.query('select body from net.sent order by id desc limit 1')).rows[0].body.apikey,'123456');
 ok('ส่งสรุปเข้า WhatsApp ได้');
+await db.exec('reset role');
+await db.exec(fs.readFileSync(new URL('../db/media.sql',import.meta.url),'utf8').replace(/^update storage.*$/m,''));
+await bad(f('stock','set_product_video',pidA,''),/forbidden/);await bad(f('owner','set_product_video',pidA,'https://evil.example/x.mp4'),/bad_input/);
+await db.exec('reset role');
+const m_o=(await db.query("select o.no,o.phone,v.product_id from orders o join order_items i on i.order_id=o.id join variants v on v.id=i.variant_id where length(o.phone)>=8 and not exists(select 1 from reviews r where r.order_id=o.id and r.product_id=v.product_id) limit 1")).rows[0];
+await db.query("update orders set status='delivered' where no=$1",[m_o.no]);
+const m_r={no:m_o.no,phone:m_o.phone,product_id:m_o.product_id,name:'ก',rating:5};
+await bad(f(null,'add_review',JSON.stringify({...m_r,photos:['<x>']})),/bad_input/);
+await f(null,'add_review',JSON.stringify({...m_r,photos:['data:image/jpeg;base64,AAAA']}));
+assert.equal(Object.keys(await f(null,'review_photos',m_o.product_id)).length,1);
+ok('รีวิวแนบรูปได้ และคลิปรับเฉพาะไฟล์ของร้าน');
 console.log(n,'passed');

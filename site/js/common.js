@@ -3,6 +3,7 @@ const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [..
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const hex = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#cccccc';
 const imgUrl = u => /^(https:\/\/|data:image\/|look\/\d+\.jpg$)/.test(u || '') ? esc(u) : '';
+const vidUrl = u => /^(https:\/\/|blob:|data:video\/)/.test(u || '') ? esc(u) : '';
 const mem = {get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }};
 
 const CUR = {LAK: '₭', THB: '฿', USD: '$'};

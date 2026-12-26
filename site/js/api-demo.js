@@ -107,9 +107,12 @@ function demoApi() {
     logout(t) { const c = who(t); if (c) delete c.token },
     addReview(p) {
       const o = S.orders.find(o => o.no === p.no && o.phone === cleanPhone(p.phone)), pr = S.products.find(x => x.id === p.product_id);
-      if (!o || o.status !== 'delivered' || !pr) fail('not_buyer'); (pr.reviews ||= []).unshift({id: id(), order_id: o.id, name: p.name, rating: p.rating, body: p.body, visible: true, created_at: now()});
+      if (!o || o.status !== 'delivered' || !pr) fail('not_buyer'); (pr.reviews ||= []).unshift({id: id(), order_id: o.id, name: p.name, rating: p.rating, body: p.body, photos: p.photos || [], visible: true, created_at: now()});
     },
     setReview(rid, v) { need('owner', 'sales'); S.products.forEach(p => (p.reviews || []).forEach(r => { if (r.id === rid) r.visible = v })) },
+    uploadVideo: f => URL.createObjectURL(f),
+    setVideo(pid, url) { need('owner', 'sales'); S.products.find(p => p.id === pid).video_url = url },
+    reviewPhotos(pid) { const p = S.products.find(p => p.id === pid); return Object.fromEntries((p?.reviews || []).filter(r => r.photos?.length).map(r => [r.id, r.photos])) },
     setImages(pid, images) { need('owner', 'sales'); S.products.find(p => p.id === pid).images = images },
     setQr(url) { need('owner'); S.settings.qr_url = url },
     uploadSlip: b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b) }), slipUrl: path => path,

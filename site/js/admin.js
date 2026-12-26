@@ -219,9 +219,10 @@ async function viewStock() {
     const q = (A.sq || '').toLowerCase();
     $('#sl').innerHTML = prods.filter(p => (p.active || p.variants.some(v => v.stock)) && [p.code, p.name].join(' ').toLowerCase().includes(q) && (!A.onlyLow || low.some(x => x[1] === p))).map(p => {
       const vs = p.variants.filter(v => v.active), sizes = uniq(vs.map(v => v.size)).sort(sizeSort), colors = uniq(vs.map(v => v.color));
-      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p>${is('owner', 'sales', 'stock') ? `<button class="small main" data-add-size="${p.id}">+ เพิ่มไซซ์ / สี</button>` : ''}</div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
+      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p>${is('owner', 'sales', 'stock') ? `<button class="small main" data-add-size="${p.id}">+ เพิ่มไซซ์ / สี</button>` : ''}${is('owner', 'sales') ? ` <button class="small" data-media="${p.id}">รูป / คลิป</button>` : ''}</div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
     }).join('') || '<p class="empty">ไม่พบรุ่นที่ตรง</p>';
     $$('[data-st]').forEach(b => b.onclick = () => stockDlg(...vmap.get(+b.dataset.st), costs));
+    $$('[data-media]').forEach(b => b.onclick = () => { productForm(prods.find(p => p.id === +b.dataset.media)); setTimeout(() => $('#p-img')?.scrollIntoView({block: 'center'}), 100) });
     $$('[data-add-size]').forEach(b => b.onclick = () => sizeDlg(prods.find(p => p.id === +b.dataset.addSize)));
   };
   if ($('#addP')) $('#addP').onclick = async () => { history.replaceState(null, '', location.pathname + location.search + '#admin-products'); await renderAdmin(); $('#newP')?.click() };
@@ -270,6 +271,7 @@ function productForm(p) {
     ${is('owner') ? `<label class="f">ต้นทุนต่อชิ้นของสี/ไซซ์ที่เพิ่มใหม่ (กีบ)<input name="cost_lak" id="p-cost" type="number" min="0" step="any"></label>` : ''}</div>
     <label class="f">รายละเอียด<textarea name="description" id="p-desc">${esc(p?.description)}</textarea></label>
     <label class="f">รูปสินค้า เลือกได้หลายรูป หลายมุม (สูงสุด 9)<input type="file" id="p-img" accept="image/*" multiple></label><div id="il" class="thumbs"></div><p class="sm mute">รูปแรกคือรูปหลัก กดรูปอื่นเพื่อตั้งเป็นรูปหลัก</p>
+    <label class="f">คลิปสินค้า 1 คลิป (สั้น ๆ ไม่เกิน 30 MB)<input type="file" id="p-vid" accept="video/mp4,video/quicktime,video/webm"></label><div id="vl"></div>
     <div><b>สี</b><div id="cl" class="stackv"></div><button type="button" class="small" id="addC">เพิ่มสี</button></div>
     <label class="f">ไซซ์ (คั่นด้วยเว้นวรรค)<input name="sizes" id="p-sizes" required value="${esc(uniq(vs.map(v => v.size)).sort(sizeSort).join(' ') || sizesFor(p?.category || CATS[0]))}"></label>
     <label class="c"><input type="checkbox" name="active" id="p-active"${p?.active === false ? '' : ' checked'}> แสดงในหน้าร้าน</label><p class="err" role="alert"></p><button class="main">บันทึกสินค้า</button></form>`);
@@ -286,17 +288,25 @@ function productForm(p) {
     $$('[data-del]', d).forEach(b => b.onclick = () => { imgs.splice(+b.dataset.del, 1); drawI() });
   };
   drawI();
+  let clip = p?.video_url || '';
+  const drawV = () => {
+    $('#vl').innerHTML = clip ? `<video src="${esc(clip)}" controls playsinline style="max-width:220px;max-height:260px"></video><div><button type="button" class="small danger" id="vx">เอาคลิปออก</button></div>` : '';
+    if (clip) $('#vx').onclick = () => { clip = ''; drawV() };
+  };
+  drawV();
+  $('#p-vid', d).onchange = e => { const file = e.target.files[0]; if (!file) return; if (file.size > 30 * 1048576) { e.target.value = ''; return toast('คลิปใหญ่เกิน 30 MB ให้ตัดให้สั้นลง') } busy($('#pf .main'), async () => { clip = await api.uploadVideo(file); drawV(); e.target.value = ''; toast('อัปโหลดคลิปแล้ว กดบันทึกสินค้าด้วย') }) };
   $('#p-img', d).onchange = e => e.target.files.length && busy($('#pf .main'), async () => { for (const file of [...e.target.files].slice(0, 9 - imgs.length)) { imgs.push(await api.upload(await shrink(file))); drawI() } e.target.value = ''; toast('อัปโหลดรูปแล้ว กดบันทึกสินค้าด้วย') });
   const rv = p?.reviews || [];
   if (rv.length) {
-    $('#pf', d).insertAdjacentHTML('afterend', `<section class="stackv"><h3>รีวิว (${rv.length})</h3>${rv.map(r => `<div class="row sp"><span>${'★'.repeat(r.rating)} <b>${esc(r.name)}</b> ${esc(r.body)}</span><button class="small" data-rid="${r.id}">${r.visible === false ? 'แสดง' : 'ซ่อน'}</button></div>`).join('')}</section>`);
+    $('#pf', d).insertAdjacentHTML('afterend', `<section class="stackv"><h3>รีวิว (${rv.length})</h3>${rv.map(r => `<div class="row sp"><span>${'★'.repeat(r.rating)} <b>${esc(r.name)}</b> ${esc(r.body)}<span class="rvp" data-rvp="${r.id}"></span></span><button class="small" data-rid="${r.id}">${r.visible === false ? 'แสดง' : 'ซ่อน'}</button></div>`).join('')}</section>`);
+    showReviewPhotos(p.id, d);
     $$('[data-rid]', d).forEach(b => b.onclick = () => { const r = rv.find(r => r.id === +b.dataset.rid), on = r.visible === false; busy(b, async () => { await api.setReview(r.id, on); r.visible = on; b.textContent = on ? 'ซ่อน' : 'แสดง'; toast('บันทึกแล้ว') }) });
   }
   $('#pf', d).onsubmit = e => {
     e.preventDefault(); const f = formData(e.target), sizes = uniq(f.sizes.split(/[\s,]+/).filter(Boolean));
     delete f.sizes;
     act(e.submitter, async () => { const pid = await api.saveProduct({...f, id: p?.id ?? null, price_lak: +f.price_lak, old_price_lak: +f.old_price_lak > +f.price_lak ? +f.old_price_lak : null, cost_lak: +f.cost_lak || 0, image_url: imgs[0] || '', active: f.active === 'on',
-      variants: colors.filter(c => c.color.trim()).flatMap(c => sizes.map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setImages(pid, imgs.slice(1)) }, 'บันทึกสินค้าแล้ว');
+      variants: colors.filter(c => c.color.trim()).flatMap(c => sizes.map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setImages(pid, imgs.slice(1)); if (clip !== (p?.video_url || '')) await api.setVideo(pid, clip) }, 'บันทึกสินค้าแล้ว');
   };
 }
 

@@ -219,10 +219,11 @@ async function viewStock() {
     const q = (A.sq || '').toLowerCase();
     $('#sl').innerHTML = prods.filter(p => (p.active || p.variants.some(v => v.stock)) && [p.code, p.name].join(' ').toLowerCase().includes(q) && (!A.onlyLow || low.some(x => x[1] === p))).map(p => {
       const vs = p.variants.filter(v => v.active), sizes = uniq(vs.map(v => v.size)).sort(sizeSort), colors = uniq(vs.map(v => v.color));
-      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${isThb(p) ? fmt(p.price_thb, 'THB') : +p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p>${is('owner', 'sales', 'stock') ? `<button class="small main" data-add-size="${p.id}">+ เพิ่มไซซ์ / สี</button> <button class="small danger" data-del-size="${p.id}">ลบไซซ์</button>` : ''}${is('owner', 'sales') ? ` <button class="small" data-media="${p.id}">รูป / คลิป</button>` : ''}</div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
+      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${isThb(p) ? fmt(p.price_thb, 'THB') : +p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p>${is('owner', 'sales', 'stock') ? `<button class="small main" data-add-size="${p.id}">+ เพิ่มไซซ์ / สี</button> <button class="small" data-each="${p.id}">ไซซ์ของแต่ละสี</button> <button class="small danger" data-del-size="${p.id}">ลบไซซ์</button>` : ''}${is('owner', 'sales') ? ` <button class="small" data-media="${p.id}">รูป / คลิป</button>` : ''}</div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
     }).join('') || '<p class="empty">ไม่พบรุ่นที่ตรง</p>';
     $$('[data-st]').forEach(b => b.onclick = () => stockDlg(...vmap.get(+b.dataset.st), costs));
     $$('[data-media]').forEach(b => b.onclick = () => { productForm(prods.find(p => p.id === +b.dataset.media)); setTimeout(() => $('#p-img')?.scrollIntoView({block: 'center'}), 100) });
+    $$('[data-each]').forEach(b => b.onclick = () => eachDlg(prods.find(p => p.id === +b.dataset.each)));
     $$('[data-del-size]').forEach(b => b.onclick = () => removeDlg(prods.find(p => p.id === +b.dataset.delSize)));
     $$('[data-add-size]').forEach(b => b.onclick = () => sizeDlg(prods.find(p => p.id === +b.dataset.addSize)));
   };
@@ -234,11 +235,36 @@ const parseSizes = s => uniq(s.split(/[,\s]+/).filter(Boolean).flatMap(x => { co
 function sizeDlg(p) {
   const colors = uniq(p.variants.filter(v => v.active).map(v => v.color));
   const d = dialog(`${head('เพิ่มไซซ์ / สี · ' + p.code)}<div class="shead"><span class="pic">${picture(p)}</span><b>${esc(p.name)}</b></div>
-    <form class="stackv" id="as"><label class="f">สี<input name="color" id="as-c" list="as-list" required maxlength="40" value="${esc(colors[0] || 'ตามรูป')}"><datalist id="as-list">${colors.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+    <form class="stackv" id="as"><label class="f">สี<select id="as-pick">${colors.length > 1 ? `<option value="*">ทุกสี (${colors.length} สี)</option>` : ''}${colors.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}<option value="">+ สีใหม่</option></select></label>
+    <label class="f" id="as-new"${colors.length ? ' hidden' : ''}>ชื่อสีใหม่<input name="color" id="as-c" maxlength="40"></label>
     <label class="f">ไซซ์ (เช่น 45 หรือ 36-40 หรือ 36, 38)<input name="sizes" id="as-s" required></label>
-    <label class="f">จำนวนที่เพิ่ม ต่อไซซ์<input type="number" name="qty" id="as-q" min="0" max="999" value="1" required></label>
+    <label class="f">จำนวนที่เพิ่ม ต่อไซซ์ ต่อสี<input type="number" name="qty" id="as-q" min="0" max="999" value="1" required></label>
     <p class="sm mute">ไซซ์ที่มีอยู่แล้วจะบวกจำนวนเพิ่มให้</p><p class="err"></p><button class="main">เพิ่มเข้าสต็อก</button></form>`, true);
-  $('#as', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.addSizes(p.id, f.color.trim(), parseSizes(f.sizes), +f.qty)) };
+  const pick = $('#as-pick', d), box = $('#as-new', d), name = $('#as-c', d);
+  const sync = () => { box.hidden = pick.value !== ''; name.required = pick.value === '' }; pick.onchange = sync; sync();
+  $('#as', d).onsubmit = e => {
+    e.preventDefault(); const f = formData(e.target), list = pick.value === '*' ? colors : [pick.value || f.color.trim()], sizes = parseSizes(f.sizes);
+    act(e.submitter, async () => { for (const c of list) await api.addSizes(p.id, c, sizes, +f.qty) });
+  };
+}
+function eachDlg(p) {
+  const vs = p.variants.filter(v => v.active), colors = uniq(vs.map(v => v.color));
+  const have = c => vs.filter(v => v.color === c).map(v => v.size).sort(sizeSort);
+  const d = dialog(`${head('ไซซ์ของแต่ละสี · ' + p.code)}<form class="stackv" id="es">
+    <p class="sm mute">พิมพ์ไซซ์ที่แต่ละสีมี เช่น 36-40 หรือ 42 43 ไซซ์ที่ลบออกจากช่องจะหายจากสีนั้น</p>
+    ${colors.map((c, i) => `<label class="f">สี ${esc(c)}<input data-c="${i}" value="${esc(have(c).join(' '))}"></label>`).join('')}
+    <label class="f">จำนวนของไซซ์ที่เพิ่มใหม่ ต่อไซซ์<input type="number" name="qty" id="es-q" min="0" max="999" value="1" required></label>
+    <p class="err" role="alert"></p><button class="main">บันทึกไซซ์</button></form>`, true);
+  const f = $('#es', d), btn = $('.main', f); let armed = false;
+  f.oninput = () => { armed = false; btn.textContent = 'บันทึกไซซ์'; $('.err', f).textContent = '' };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const plan = colors.map((c, i) => { const want = uniq(parseSizes($(`[data-c="${i}"]`, f).value)), cur = have(c); return {c, add: want.filter(s => !cur.includes(s)), del: cur.filter(s => !want.includes(s))} });
+    const lost = plan.flatMap(x => vs.filter(v => v.color === x.c && x.del.includes(v.size) && v.stock).map(v => `${x.c} ${v.size} (${v.stock} ชิ้น)`));
+    if (lost.length && !armed) { armed = true; $('.err', f).textContent = 'จะลบไซซ์ที่ยังมีของ: ' + lost.join(', ') + ' กดอีกครั้งเพื่อยืนยัน'; btn.textContent = 'ยืนยันลบและบันทึก'; return }
+    const qty = +$('#es-q', f).value;
+    act(e.submitter, async () => { for (const x of plan) { if (x.add.length) await api.addSizes(p.id, x.c, x.add, qty); if (x.del.length) await api.removeSizes(p.id, x.c, x.del) } }, 'บันทึกไซซ์แล้ว');
+  };
 }
 function removeDlg(p) {
   const vs = p.variants.filter(v => v.active), colors = uniq(vs.map(v => v.color)), sizes = uniq(vs.map(v => v.size)).sort(sizeSort);
@@ -275,7 +301,7 @@ async function shrink(file) {
 }
 function productForm(p) {
   const vs = p?.variants.filter(v => v.active) || [];
-  const colors = uniq(vs.map(v => v.color)).map(c => ({color: c, hex: vs.find(v => v.color === c).hex, img: p.color_images?.[c] || ''}));
+  const colors = uniq(vs.map(v => v.color)).map(c => ({color: c, orig: c, hex: vs.find(v => v.color === c).hex, img: p.color_images?.[c] || ''}));
   if (!colors.length) colors.push({color: '', hex: '#1d1a1c'});
   let imgs = [p?.image_url, ...(p?.images || [])].filter(Boolean);
   const d = dialog(`${head(p ? 'แก้ไข ' + p.code : 'เพิ่มรุ่นใหม่')}<form class="stackv" id="pf">
@@ -286,7 +312,7 @@ function productForm(p) {
     <label class="f">รูปสินค้า เลือกได้หลายรูป หลายมุม (สูงสุด 9)<input type="file" id="p-img" accept="image/*" multiple></label><div id="il" class="thumbs"></div><p class="sm mute">รูปแรกคือรูปหลัก กดรูปอื่นเพื่อตั้งเป็นรูปหลัก</p>
     <label class="f">คลิปสินค้า 1 คลิป (สั้น ๆ ไม่เกิน 30 MB)<input type="file" id="p-vid" accept="video/mp4,video/quicktime,video/webm"></label><div id="vl"></div>
     <div><b>สี</b><div id="cl" class="stackv"></div><button type="button" class="small" id="addC">เพิ่มสี</button></div>
-    <label class="f">ไซซ์ (คั่นด้วยเว้นวรรค)<input name="sizes" id="p-sizes" required value="${esc(uniq(vs.map(v => v.size)).sort(sizeSort).join(' ') || sizesFor(p?.category || CATS[0]))}"></label>
+    <label class="f">ไซซ์ (คั่นด้วยเว้นวรรค) แยกตามสีได้ที่หน้าสต็อก<input name="sizes" id="p-sizes" required value="${esc(uniq(vs.map(v => v.size)).sort(sizeSort).join(' ') || sizesFor(p?.category || CATS[0]))}"></label>
     <label class="c"><input type="checkbox" name="active" id="p-active"${p?.active === false ? '' : ' checked'}> แสดงในหน้าร้าน</label><p class="err" role="alert"></p><button class="main">บันทึกสินค้า</button></form>`);
   const curL = () => { const thb = $('#p-pcur').value === 'THB'; $$('[data-cl]', d).forEach(e => e.textContent = thb ? 'บาท' : 'กีบ'); if ($('#p-costl')) $('#p-costl').textContent = thb ? 'ต้นทุนต่อชิ้น (บาท) ใช้กับทุกสี/ไซซ์ เว้นว่าง = เท่าเดิม' : 'ต้นทุนต่อชิ้นของสี/ไซซ์ที่เพิ่มใหม่ (กีบ)' };
   $('#p-pcur').onchange = () => { $('#p-price').value = $('#p-old').value = ''; curL() }; curL();
@@ -322,9 +348,12 @@ function productForm(p) {
   $('#pf', d).onsubmit = e => {
     e.preventDefault(); const f = formData(e.target), sizes = uniq(f.sizes.split(/[\s,]+/).filter(Boolean));
     delete f.sizes;
+    const had = uniq(vs.map(v => v.size)), added = sizes.filter(s => !had.includes(s));
+    // สีเดิมคงไซซ์ของตัวเองไว้ เพิ่มเฉพาะที่พิมพ์ใหม่ สีใหม่ได้ครบทุกไซซ์
+    const sizesOf = c => c.orig ? [...vs.filter(v => v.color === c.orig && sizes.includes(v.size)).map(v => v.size), ...added] : sizes;
     const thb = f.pcur === 'THB', k = thb ? +A.set.thb_lak : 1, price = +f.price_lak, old = +f.old_price_lak > price ? +f.old_price_lak : null, cost = +f.cost_lak || 0; delete f.pcur;
     act(e.submitter, async () => { const pid = await api.saveProduct({...f, id: p?.id ?? null, price_lak: Math.round(price * k), old_price_lak: old && Math.round(old * k), cost_lak: Math.round(cost * k), image_url: imgs[0] || '', active: f.active === 'on',
-      variants: colors.filter(c => c.color.trim()).flatMap(c => sizes.map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setPriceThb(pid, thb && price > 0 ? price : null, thb ? old : null, thb ? cost : null, Math.round(price * k), old && Math.round(old * k)); await api.setImages(pid, imgs.slice(1)); await api.setColorImages(pid, Object.fromEntries(colors.filter(c => c.color.trim() && imgs.includes(c.img)).map(c => [c.color.trim(), c.img]))); if (clip !== (p?.video_url || '')) await api.setVideo(pid, clip) }, 'บันทึกสินค้าแล้ว');
+      variants: colors.filter(c => c.color.trim()).flatMap(c => sizesOf(c).map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setPriceThb(pid, thb && price > 0 ? price : null, thb ? old : null, thb ? cost : null, Math.round(price * k), old && Math.round(old * k)); await api.setImages(pid, imgs.slice(1)); await api.setColorImages(pid, Object.fromEntries(colors.filter(c => c.color.trim() && imgs.includes(c.img)).map(c => [c.color.trim(), c.img]))); if (clip !== (p?.video_url || '')) await api.setVideo(pid, clip) }, 'บันทึกสินค้าแล้ว');
   };
 }
 

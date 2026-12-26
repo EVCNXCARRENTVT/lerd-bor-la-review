@@ -482,8 +482,12 @@ function newsPanel(list, orders, prods, vip) {
   orders.filter(o => o.status !== 'cancelled').forEach(o => (o.items || []).forEach(i => { const p = byVariant.get(i.variant_id); if (p) bought.set(o.phone, [...(bought.get(o.phone) || []), [p.category, i.size]]) }));
   const link = p => `${location.origin}${location.pathname}#p-${p.id}`;
   const text = p => `สวัสดีค่ะคุณ {ชื่อ} ${p.old_price_lak ? 'รุ่นที่คุณน่าจะชอบลดราคาแล้ว' : 'มีรุ่นใหม่ที่คุณน่าจะชอบ'}: ${p.name} ราคา ${isThb(p) ? fmt(p.price_thb, 'THB') : fmt(p.price_lak)} มีไซซ์ {ไซซ์}\nดูได้ที่ ${link(p)}\nหากไม่ต้องการรับข่าว ตอบกลับได้เลยค่ะ`;
+  // โหลดรูปไว้ก่อน มือถือให้แชร์ได้เฉพาะตอนที่กดปุ่มทันที
+  let files = [], own = [], turn = 0;
+  const canShare = !!navigator.canShare?.({files: [new File([''], 'a.jpg', {type: 'image/jpeg'})]});
   box.innerHTML = `<h2>แจ้งของใหม่ / ส่วนลดให้ลูกค้า</h2>
     <label class="f">สินค้าที่จะแจ้ง<select id="nw-p">${sell.map(p => `<option value="${p.id}">${esc(p.code)} ${esc(p.name)}</option>`).join('')}</select></label>
+    <div class="thumbs" id="nw-pics"></div><label class="f">ใช้รูปอื่นแทน เลือกจากมือถือได้หลายรูป<input type="file" id="nw-img" accept="image/*" multiple></label>
     <label class="c"><input type="checkbox" id="nw-vip" checked> เฉพาะลูกค้าประจำ (สั่ง 3 ครั้งขึ้นไป)</label>
     <label class="c"><input type="checkbox" id="nw-fit" checked> เฉพาะคนที่เคยซื้อประเภทนี้และมีไซซ์ของเขา</label>
     <label class="f">ข้อความ (แก้ได้ {ชื่อ} และ {ไซซ์} ระบบใส่ให้ทีละคน)<textarea id="nw-t" rows="6"></textarea></label><div id="nw-l" class="stackv"></div>`;
@@ -494,13 +498,28 @@ function newsPanel(list, orders, prods, vip) {
       .filter(x => (!$('#nw-vip').checked || vip(x.c)) && (!$('#nw-fit').checked || x.mine.length));
     $('#nw-l').innerHTML = `<p class="sm">พบ <b>${rows.length}</b> คน</p>` + rows.slice(0, 100).map(({c, mine}) => {
       const msg = $('#nw-t').value.replaceAll('{ชื่อ}', c.name || '').replaceAll('{ไซซ์}', (mine.length ? mine : have).join(', ')), key = `${p.id}:${c.phone}`;
-      return `<div class="row sp nw"><span><b>${esc(c.name || c.phone)}</b><br><span class="sm mute">${esc(c.phone)}${mine.length ? ' · ไซซ์ ' + esc(mine.join(', ')) : ''}${sent[key] ? ' · เปิดส่งแล้ว ' + esc(sent[key]) : ''}</span></span><span class="row"><button type="button" class="small" data-copy="${esc(msg)}" data-key="${esc(key)}">คัดลอกไปส่งในเพจ</button><a class="wa" data-key="${esc(key)}" href="https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">ส่ง WhatsApp</a></span></div>`;
+      return `<div class="row sp nw"><span><b>${esc(c.name || c.phone)}</b><br><span class="sm mute">${esc(c.phone)}${mine.length ? ' · ไซซ์ ' + esc(mine.join(', ')) : ''}${sent[key] ? ' · เปิดส่งแล้ว ' + esc(sent[key]) : ''}</span></span><span class="row">${canShare ? `<button type="button" class="small main" data-share="${esc(msg)}" data-key="${esc(key)}">ส่งรูป + ข้อความ</button>` : ''}<button type="button" class="small" data-copy="${esc(msg)}" data-key="${esc(key)}">คัดลอกไปส่งในเพจ</button><a class="wa" data-key="${esc(key)}" href="https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">ส่ง WhatsApp</a></span></div>`;
     }).join('');
     const done = key => { mem.set('lbl-sent', {...mem.get('lbl-sent', {}), [key]: today()}); setTimeout(draw, 300) };
     $$('#nw-l .wa').forEach(a => a.onclick = () => done(a.dataset.key));
+    $$('#nw-l [data-share]').forEach(b => b.onclick = () => {
+      if (!files.length) return toast('รูปยังโหลดไม่เสร็จ กดอีกครั้ง');
+      navigator.clipboard?.writeText(b.dataset.share).catch(() => {}); // บางแอปรับแต่รูป จึงคัดลอกข้อความไว้ให้วาง
+      navigator.share({files, text: b.dataset.share}).then(() => done(b.dataset.key), e => { if (e.name !== 'AbortError') toast('ส่งรูปไม่ได้ในเครื่องนี้') });
+    });
     $$('#nw-l [data-copy]').forEach(b => b.onclick = () => navigator.clipboard?.writeText(b.dataset.copy).then(() => { toast('คัดลอกแล้ว ไปวางในแชตเพจได้เลย'); done(b.dataset.key) }, () => toast('คัดลอกไม่ได้')));
   };
-  const pick = () => { $('#nw-t').value = text(sell.find(p => p.id === +$('#nw-p').value)); draw() };
+  const load = async () => {
+    const p = sell.find(p => p.id === +$('#nw-p').value), mine = ++turn; files = [];
+    const urls = own.length ? own.map(f => URL.createObjectURL(f)) : [p.image_url, ...(p.images || [])].filter(imgUrl).slice(0, 1);
+    $('#nw-pics').innerHTML = urls.map(u => `<span class="th"><img src="${own.length ? u : imgUrl(u)}" alt="รูปที่จะส่ง" style="width:96px;height:120px;object-fit:cover;border-radius:8px"></span>`).join('');
+    try {
+      const got = own.length ? own : await Promise.all(urls.map(async (u, i) => { const r = await fetch(u); if (!r.ok) throw 0; return new File([await r.blob()], `${p.code}-${i + 1}.jpg`, {type: 'image/jpeg'}) }));
+      if (mine === turn) files = got;
+    } catch { toast('โหลดรูปสินค้าไม่ได้ เลือกรูปจากมือถือแทนได้') }
+  };
+  const pick = () => { $('#nw-t').value = text(sell.find(p => p.id === +$('#nw-p').value)); own = []; $('#nw-img').value = ''; load(); draw() };
+  $('#nw-img').onchange = e => { own = [...e.target.files].slice(0, 5); load() };
   $('#nw-p').onchange = pick; $('#nw-vip').onchange = $('#nw-fit').onchange = draw; $('#nw-t').oninput = draw; pick();
 }
 async function viewCustomers() {

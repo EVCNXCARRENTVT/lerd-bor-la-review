@@ -154,10 +154,11 @@ function demoApi() {
       need('owner', 'sales'); const code = p.code.trim().toUpperCase(); if (!code || !p.name.trim() || !(p.price_lak >= 0)) fail('bad_input');
       if (S.products.some(x => x.code === code && x.id !== p.id)) fail('duplicate');
       const old = S.products.find(x => x.id === p.id), vs = (old?.variants || []).map(v => ({...v, active: false}));
+      (p.renames || []).forEach(r => { if (!vs.some(v => v.color === r.to)) vs.forEach(v => { if (v.color === r.from) v.color = r.to }) });
       const add = [];
       p.variants.forEach(n => { const v = vs.find(v => v.color === n.color && v.size === n.size); if (v) Object.assign(v, {active: true, hex: n.hex}); else { const v = {id: id(), stock: 0, active: true, ...n}; vs.push(v); add.push(v.id) } });
-      if (vs.some(v => !v.active && v.stock > 0)) fail('variant_has_stock'); add.forEach(i => S.costs[i] = role() === 'owner' ? +p.cost_lak || 0 : 0);
-      const n = {...p, id: old?.id || id(), code, variants: vs, images: old?.images || [], reviews: old?.reviews || []}; delete n.cost_lak; vs.forEach(v => v.product_id = n.id);
+      vs.forEach(v => { if (!v.active && v.stock > 0) { S.moves.unshift({id: id(), variant_id: v.id, kind: 'adjust', qty: -v.stock, balance: 0, note: 'ลบสี/ไซซ์ออกจากรุ่น', by_name: 'demo', created_at: now()}); v.stock = 0 } }); add.forEach(i => S.costs[i] = role() === 'owner' ? +p.cost_lak || 0 : 0);
+      const n = {...p, id: old?.id || id(), code, variants: vs, images: old?.images || [], reviews: old?.reviews || []}; delete n.cost_lak; delete n.renames; vs.forEach(v => v.product_id = n.id);
       if (old) S.products[S.products.indexOf(old)] = n; else S.products.unshift(n);
       return n.id;
     },

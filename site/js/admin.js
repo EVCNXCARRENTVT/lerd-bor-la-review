@@ -367,8 +367,11 @@ function productForm(p) {
     // สีเดิมคงไซซ์ของตัวเองไว้ เพิ่มเฉพาะที่พิมพ์ใหม่ สีใหม่ได้ครบทุกไซซ์
     const sizesOf = c => c.orig ? [...vs.filter(v => v.color === c.orig && sizes.includes(v.size)).map(v => v.size), ...added] : sizes;
     const thb = f.pcur === 'THB', k = thb ? +A.set.thb_lak : 1, price = +f.price_lak, old = +f.old_price_lak > price ? +f.old_price_lak : null, cost = +f.cost_lak || 0; delete f.pcur;
-    act(e.submitter, async () => { const pid = await api.saveProduct({...f, id: p?.id ?? null, price_lak: Math.round(price * k), old_price_lak: old && Math.round(old * k), cost_lak: Math.round(cost * k), image_url: imgs[0] || '', active: f.active === 'on',
-      variants: colors.filter(c => c.color.trim()).flatMap(c => sizesOf(c).map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setPriceThb(pid, thb && price > 0 ? price : null, thb ? old : null, thb ? cost : null, Math.round(price * k), old && Math.round(old * k)); await api.setImages(pid, imgs.slice(1)); await api.setColorImages(pid, Object.fromEntries(colors.filter(c => c.color.trim() && imgs.includes(c.img)).map(c => [c.color.trim(), c.img]))); if (clip !== (p?.video_url || '')) await api.setVideo(pid, clip) }, 'บันทึกสินค้าแล้ว');
+    const renames = colors.filter(c => c.orig && c.color.trim() && c.color.trim() !== c.orig).map(c => ({from: c.orig, to: c.color.trim()}));
+    const kept = new Map(colors.filter(c => c.color.trim()).map(c => [c.orig || c.color.trim(), c]));
+    const cut = vs.filter(v => !kept.has(v.color) || !sizesOf(kept.get(v.color)).includes(v.size)).reduce((a, v) => a + v.stock, 0);
+    act(e.submitter, async () => { const pid = await api.saveProduct({...f, renames, id: p?.id ?? null, price_lak: Math.round(price * k), old_price_lak: old && Math.round(old * k), cost_lak: Math.round(cost * k), image_url: imgs[0] || '', active: f.active === 'on',
+      variants: colors.filter(c => c.color.trim()).flatMap(c => sizesOf(c).map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setPriceThb(pid, thb && price > 0 ? price : null, thb ? old : null, thb ? cost : null, Math.round(price * k), old && Math.round(old * k)); await api.setImages(pid, imgs.slice(1)); await api.setColorImages(pid, Object.fromEntries(colors.filter(c => c.color.trim() && imgs.includes(c.img)).map(c => [c.color.trim(), c.img]))); if (clip !== (p?.video_url || '')) await api.setVideo(pid, clip) }, cut ? `บันทึกสินค้าแล้ว ตัดสต็อกของที่เอาออก ${cut} ชิ้น` : 'บันทึกสินค้าแล้ว');
   };
 }
 

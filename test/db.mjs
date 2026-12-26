@@ -60,7 +60,7 @@ await bad(as('owner','update products set price_lak=1'),/permission denied/);awa
 assert.equal((await as('pending','select * from orders')).length,0);assert.equal((await as('pending','select * from staff')).length,1);
 await bad(f('pending','set_staff',U.pending,'x','owner'),/forbidden/);await bad(f('owner','set_staff',U.owner,'x','sales'),/own_role/);
 await bad(as('anon',`select private.move(1,'adjust',5,'')`),/permission denied/);ok('ต้นทุน/กำไรเห็นเฉพาะเจ้าของกับบัญชี คนนอกเข้าไม่ได้');
-await bad(f('owner','save_product',{id:pid,code:'H1',name:'x',price_lak:1,variants:[vs[1]]}),/variant_has_stock/);
+
 await f('stock','adjust_stock',V[0],6,'นับจริง');assert.equal(await stock(V[0]),6);
 const m=(await db.query('select sum(qty)::int s from stock_moves where variant_id=$1',[V[0]])).rows[0].s;assert.equal(m,6);ok('ประวัติสต็อกรวมกันเท่ากับยอดคงเหลือ');
 for(let i=0;i<5;i++)await f('anon','place_order',{...cust,phone:'02077777777',items:[{variant_id:V[0],qty:1}]});
@@ -235,4 +235,12 @@ await f('owner','set_price_thb',pidA,null,null,null,90000,null);
 await db.exec('reset role');
 assert.deepEqual(await one(),{a:90000,b:null});
 ok('ราคาเป็นบาท เปลี่ยนเรทแล้วราคากีบตาม');
+await db.exec('reset role');
+await db.exec(fs.readFileSync(new URL('../db/editcolors.sql',import.meta.url),'utf8'));
+const rn=await f('owner','save_product',{code:'e1',name:'e',price_lak:1,variants:[{color:'a',hex:'#000000',size:'36'},{color:'b',hex:'#000000',size:'36'}]});
+await f('owner','add_sizes',rn,'a',JSON.stringify(['36']),3); await f('owner','add_sizes',rn,'b',JSON.stringify(['36']),2);
+await f('owner','save_product',{id:rn,code:'E1',name:'e',price_lak:1,renames:[{from:'a',to:'c'}],variants:[{color:'c',hex:'#000000',size:'36'}]});
+await db.exec('reset role');
+assert.deepEqual((await db.query("select color,stock,active from variants where product_id=$1 order by color",[rn])).rows,[{color:'b',stock:0,active:false},{color:'c',stock:3,active:true}]);
+ok('เปลี่ยนชื่อสีสต็อกตามไป เอาสีออกตัดสต็อก');
 console.log(n,'passed');

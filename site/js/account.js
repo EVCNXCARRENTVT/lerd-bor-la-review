@@ -18,8 +18,7 @@ function productDlg(p, color, size, shot, qty = 1) {
   const gone = c => !vs.some(x => x.color === c && x.stock), colorName = real ? ` ${t('color')} ${color}` : '';
   const goneText = !sale ? '' : real && gone(color) ? `${t('color')} ${color} ${tm('gone')}` : v && !v.stock ? `${t('size')} ${v.size}${colorName} ${tm('gone')}` : '';
   const d = dialog(`${head(pname(p))}<div class="pd"><div class="gal">
-    ${imgs.length > 1 || clip ? `<div class="thumbs">${imgs.map((u, i) => `<button data-shot="${i}" class="${i === shot ? 'on' : ''}" aria-label="${i + 1}"><img src="${imgUrl(u)}" alt=""></button>`).join('')}${clip ? `<button data-shot="${imgs.length}" class="clip${shot === imgs.length ? ' on' : ''}" aria-label="${tm('clip')}">▶<small>${tm('clip')}</small></button>` : ''}</div>` : ''}
-    <div class="pic">${clip && shot === imgs.length ? `<video src="${clip}" controls autoplay muted playsinline></video>` : imgs.length ? `<img src="${imgUrl(imgs[shot] || imgs[0])}" alt="${esc(pname(p))}">` : picture(p, mine[0]?.hex)}</div></div>
+    <div class="pic${imgs.length || clip ? ' slides' : ''}">${imgs.length || clip ? imgs.map(u => `<img src="${imgUrl(u)}" alt="${esc(pname(p))}">`).join('') + (clip ? `<video src="${clip}" controls muted playsinline preload="metadata"></video>` : '') : picture(p, mine[0]?.hex)}</div>${imgs.length + (clip ? 1 : 0) > 1 ? '<span class="pnum" aria-live="polite"></span>' : ''}</div>
     <div class="stackv"><p class="mute sm">SKU: ${esc(p.code)}${rv.length ? ` · ${stars(avg(rv))} (${rv.length})` : ''}</p>
     ${sale ? `<p class="bigp">${unit(p)}${off ? ` <s>${oldUnit(p)}</s> <em>-${off}%</em>` : ''}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}
     ${real ? `<div class="stackv"><span><b>${t('color')}:</b> ${esc(color)}</span><div class="opt">${colors.map(c => `<button data-c="${esc(c)}" class="${c === color ? 'on' : ''}${sale && gone(c) ? ' oos' : ''}" aria-pressed="${c === color}">${imgUrl(p.color_images?.[c]) ? `<img src="${imgUrl(p.color_images[c])}" alt="">` : `<i style="background:${hex(vs.find(v => v.color === c).hex)}"></i>`}${esc(c)}${sale && gone(c) ? ` <small>${t('sold')}</small>` : ''}</button>`).join('')}</div></div>` : ''}
@@ -32,7 +31,16 @@ function productDlg(p, color, size, shot, qty = 1) {
     <section class="rv"><h3>${tm('reviews')}${rv.length ? ` (${rv.length})` : ''}</h3>${rv.map(r => `<div class="li1"><p>${stars(r.rating)} <b>${esc(r.name)}</b> <span class="mute sm">${when(r.created_at)}</span></p>${r.body ? `<p>${esc(r.body)}</p>` : ''}<div class="rvp" data-rvp="${r.id}"></div></div>`).join('') || `<p class="mute">${tm('noReview')}</p>`}<p class="mute sm">${tm('onlyBuyer')}</p></section>`);
   if (rv.length) showReviewPhotos(p.id, d);
   const again = (c, s, i, n) => productDlg(p, c, s, i, n);
-  $$('[data-shot]', d).forEach(b => b.onclick = () => again(color, size, +b.dataset.shot, qty));
+  // ปัดรูปใหญ่ได้เลย มีตัวเลขบอกว่าอยู่รูปที่เท่าไร
+  const box = $('.slides', d), mark = () => {
+    const n = $(".pnum", d), vid = box && $('video', box);
+    if (n) n.textContent = `${shot + 1}/${box.children.length}`;
+    if (vid) shot === imgs.length ? vid.play()?.catch(() => {}) : vid.pause();
+  };
+  if (box) {
+    box.scrollLeft = shot * box.clientWidth; mark();
+    box.onscroll = () => { const i = Math.round(box.scrollLeft / box.clientWidth); if (i !== shot) { shot = i; mark() } };
+  }
   $$('[data-c]', d).forEach(b => b.onclick = () => again(b.dataset.c, size, p.color_images?.[b.dataset.c] ? shotOf(b.dataset.c) : shot, qty));
   $$('[data-s]', d).forEach(b => b.onclick = () => again(color, b.dataset.s, shot, qty));
   $$('[data-n]', d).forEach(b => b.onclick = () => again(color, size, shot, qty + +b.dataset.n));

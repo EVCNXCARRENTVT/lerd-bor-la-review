@@ -28,7 +28,14 @@ async function renderAdmin() {
   if (!tab) return page(`<div class="panel stackv"><h1>รอเจ้าของร้านอนุมัติ</h1><p>บัญชีของคุณสมัครแล้ว ให้เจ้าของร้านเข้าเมนู "ทีมงาน" แล้วกำหนดตำแหน่งให้ จากนั้นกดโหลดใหม่</p><div><button data-act="reload">โหลดใหม่</button></div></div>`);
   try { A.set = await api.settings(); await VIEWS[tab]() } catch (e) { console.error(e); page(`<div class="panel"><p class="err">${esc(errText(e))}</p><button data-act="reload">ลองใหม่</button></div>`) }
 }
-const reload = () => renderAdmin();
+// โหลดเฉพาะเนื้อหาของเมนูที่เปิดอยู่ หน้าจอจึงอยู่ตรงที่เดิม
+const reload = async () => {
+  const view = VIEWS[$('#menu button.on')?.dataset.tab];
+  if (!view) return renderAdmin();
+  const y = scrollY, xs = $$('#page .scroll').map(e => e.scrollLeft);
+  A.set = await api.settings(); await view();
+  $$('#page .scroll').forEach((e, i) => e.scrollLeft = xs[i] || 0); scrollTo(0, y);
+};
 const act = (btn, fn, msg = 'บันทึกแล้ว') => busy(btn, async () => { await fn(); closeDlg(); await reload(); toast(msg) });
 
 function renderLogin() {

@@ -5,7 +5,7 @@ async function route() {
     if ($('#dlg').open) closeDlg();
     if (api.recovery) renderNewPassword();
     else if (api.linkError) { api.linkError = ''; history.replaceState(null, '', location.pathname + '#admin'); await renderAdmin(); toast('ลิงก์หมดอายุหรือใช้ไปแล้ว กด "ลืมรหัสผ่าน" อีกครั้ง', true) }
-    else if (location.hash.startsWith('#admin')) await renderAdmin(); else { await loadShop(); renderShop() }
+    else if (location.hash.startsWith('#admin')) await renderAdmin(); else { await loadShop(); renderShop(); const to = PRODS.find(p => `#p-${p.id}` === location.hash && p.active); if (to) productDlg(to) }
     scrollTo(0, 0);
   } catch (e) {
     console.error(e);

@@ -459,14 +459,51 @@ async function viewExpenses() {
   $$('[data-del]').forEach(b => b.onclick = () => confirmDlg('ลบรายจ่ายรายการนี้', () => api.delExpense(+b.dataset.del)));
 }
 
+// เบอร์ลาว/ไทย ให้เป็นรูปแบบที่ WhatsApp ใช้
+function waNumber(phone) {
+  const n = String(phone).replace(/\D/g, '').replace(/^00/, '');
+  return /^0(20|30)\d{7,8}$/.test(n) ? '856' + n.slice(1) : /^0[689]\d{8}$/.test(n) ? '66' + n.slice(1) : /^(20|30)\d{8}$/.test(n) ? '856' + n : n;
+}
+// แจ้งของใหม่/ส่วนลดให้ลูกค้าที่เคยซื้อประเภทและไซซ์ตรงกัน กดส่งทีละคน
+function newsPanel(list, orders, prods, vip) {
+  const sell = prods.filter(p => p.active && +p.price_lak > 0 && p.variants.some(v => v.active && v.stock > 0)).sort((a, b) => b.id - a.id);
+  const box = $('#news');
+  if (!sell.length) { box.innerHTML = '<h2>แจ้งข่าวลูกค้า</h2><p class="mute">ยังไม่มีสินค้าที่มีราคาและมีของในสต็อก</p>'; return }
+  const byVariant = new Map(prods.flatMap(p => p.variants.map(v => [v.id, p])));
+  const bought = new Map(); // เบอร์ -> [หมวด, ไซซ์]
+  orders.filter(o => o.status !== 'cancelled').forEach(o => (o.items || []).forEach(i => { const p = byVariant.get(i.variant_id); if (p) bought.set(o.phone, [...(bought.get(o.phone) || []), [p.category, i.size]]) }));
+  const link = p => `${location.origin}${location.pathname}#p-${p.id}`;
+  const text = p => `สวัสดีค่ะคุณ {ชื่อ} ${p.old_price_lak ? 'รุ่นที่คุณน่าจะชอบลดราคาแล้ว' : 'มีรุ่นใหม่ที่คุณน่าจะชอบ'}: ${p.name} ราคา ${isThb(p) ? fmt(p.price_thb, 'THB') : fmt(p.price_lak)} มีไซซ์ {ไซซ์}\nดูได้ที่ ${link(p)}\nหากไม่ต้องการรับข่าว ตอบกลับได้เลยค่ะ`;
+  box.innerHTML = `<h2>แจ้งของใหม่ / ส่วนลดให้ลูกค้า</h2>
+    <label class="f">สินค้าที่จะแจ้ง<select id="nw-p">${sell.map(p => `<option value="${p.id}">${esc(p.code)} ${esc(p.name)}</option>`).join('')}</select></label>
+    <label class="c"><input type="checkbox" id="nw-vip" checked> เฉพาะลูกค้าประจำ (สั่ง 3 ครั้งขึ้นไป)</label>
+    <label class="c"><input type="checkbox" id="nw-fit" checked> เฉพาะคนที่เคยซื้อประเภทนี้และมีไซซ์ของเขา</label>
+    <label class="f">ข้อความ (แก้ได้ {ชื่อ} และ {ไซซ์} ระบบใส่ให้ทีละคน)<textarea id="nw-t" rows="6"></textarea></label><div id="nw-l" class="stackv"></div>`;
+  const draw = () => {
+    const p = sell.find(p => p.id === +$('#nw-p').value), have = uniq(p.variants.filter(v => v.active && v.stock > 0).map(v => v.size)).sort(sizeSort);
+    const sent = mem.get('lbl-sent', {});
+    const rows = list.map(c => { const mine = uniq((bought.get(c.phone) || []).filter(([cat, s]) => cat === p.category && have.includes(s)).map(x => x[1])); return {c, mine} })
+      .filter(x => (!$('#nw-vip').checked || vip(x.c)) && (!$('#nw-fit').checked || x.mine.length));
+    $('#nw-l').innerHTML = `<p class="sm">พบ <b>${rows.length}</b> คน</p>` + rows.slice(0, 100).map(({c, mine}) => {
+      const msg = $('#nw-t').value.replaceAll('{ชื่อ}', c.name || '').replaceAll('{ไซซ์}', (mine.length ? mine : have).join(', ')), key = `${p.id}:${c.phone}`;
+      return `<div class="row sp nw"><span><b>${esc(c.name || c.phone)}</b><br><span class="sm mute">${esc(c.phone)}${mine.length ? ' · ไซซ์ ' + esc(mine.join(', ')) : ''}${sent[key] ? ' · เปิดส่งแล้ว ' + esc(sent[key]) : ''}</span></span><span class="row"><button type="button" class="small" data-copy="${esc(msg)}" data-key="${esc(key)}">คัดลอกไปส่งในเพจ</button><a class="wa" data-key="${esc(key)}" href="https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">ส่ง WhatsApp</a></span></div>`;
+    }).join('');
+    const done = key => { mem.set('lbl-sent', {...mem.get('lbl-sent', {}), [key]: today()}); setTimeout(draw, 300) };
+    $$('#nw-l .wa').forEach(a => a.onclick = () => done(a.dataset.key));
+    $$('#nw-l [data-copy]').forEach(b => b.onclick = () => navigator.clipboard?.writeText(b.dataset.copy).then(() => { toast('คัดลอกแล้ว ไปวางในแชตเพจได้เลย'); done(b.dataset.key) }, () => toast('คัดลอกไม่ได้')));
+  };
+  const pick = () => { $('#nw-t').value = text(sell.find(p => p.id === +$('#nw-p').value)); draw() };
+  $('#nw-p').onchange = pick; $('#nw-vip').onchange = $('#nw-fit').onchange = draw; $('#nw-t').oninput = draw; pick();
+}
 async function viewCustomers() {
-  const [list, types] = await Promise.all([api.customers(), api.voucherTypes()]), vip = c => c.orders >= 3;
+  const [list, types, orders, prods] = await Promise.all([api.customers(), api.voucherTypes(), api.orders(), api.products()]), vip = c => c.orders >= 3;
   const vline = v => `<div class="row sp sm"><span>${esc(v.code)} · ${+v.amount_lak ? fmt(v.amount_lak) : 'ของขวัญ'}${v.note ? ' · ' + esc(v.note) : ''}<br><span class="mute">${v.used_no ? 'ใช้แล้ว ' + esc(v.used_no) : !v.active ? 'ยกเลิกแล้ว' : v.expires < today() ? 'หมดอายุ' : 'ใช้ได้ถึง ' + esc(v.expires)}</span></span>${is('owner', 'sales') && v.active && !v.used_no ? `<button class="small danger" data-vx="${v.id}">ยกเลิก</button>` : ''}</div>`;
   page(`<div class="row sp"><h1>ลูกค้า ${list.length} คน</h1><input id="cq" type="search" style="max-width:280px" placeholder="ค้นหาชื่อหรือเบอร์" aria-label="ค้นหา" value="${esc(A.cq || '')}"></div>
     <p class="sm">ลูกค้าประจำ (สั่ง 3 ครั้งขึ้นไป) <b>${list.filter(vip).length}</b> คน · เรียงตามยอดซื้อที่จ่ายแล้ว</p>
-    ${is('owner') ? '<div><button class="small" id="csv">ดาวน์โหลดรายชื่อ (Excel)</button></div>' : ''}<section class="panel stackv"><h2>บัตรส่วนลดและของขวัญของร้าน</h2>${types.map(v => `<div class="row sp"><span><b>${esc(v.title)}</b><br><span class="sm mute">${+v.amount_lak ? 'ส่วนลด ' + fmt(v.amount_lak) : 'ของขวัญ'} · ใช้ได้ ${v.days} วัน</span></span><button class="small danger" data-vt="${v.id}">ลบ</button></div>`).join('') || '<p class="mute">ยังไม่มีแบบบัตร เพิ่มด้านล่างได้เลย</p>'}
+    ${is('owner') ? '<div><button class="small" id="csv">ดาวน์โหลดรายชื่อ (Excel)</button></div>' : ''}<section class="panel stackv" id="news"></section><section class="panel stackv"><h2>บัตรส่วนลดและของขวัญของร้าน</h2>${types.map(v => `<div class="row sp"><span><b>${esc(v.title)}</b><br><span class="sm mute">${+v.amount_lak ? 'ส่วนลด ' + fmt(v.amount_lak) : 'ของขวัญ'} · ใช้ได้ ${v.days} วัน</span></span><button class="small danger" data-vt="${v.id}">ลบ</button></div>`).join('') || '<p class="mute">ยังไม่มีแบบบัตร เพิ่มด้านล่างได้เลย</p>'}
       <form class="stackv" id="vt"><div class="g2"><label class="f">จะมอบอะไร<input name="title" id="vt-t" required minlength="2" maxlength="120" placeholder="เช่น ส่วนลดลูกค้าประจำ หรือ กระเป๋าฟรี 1 ใบ"></label><label class="f">ส่วนลด (กีบ) ถ้าเป็นของขวัญใส่ 0<input type="number" name="amount" id="vt-a" min="0" step="1000" value="0" required></label><label class="f">ใช้ได้กี่วัน<input type="number" name="days" id="vt-d" min="1" max="730" value="30" required></label></div><p class="err"></p><div><button class="main">+ เพิ่มแบบบัตร</button></div></form></section>
     <div class="ords" id="cl2"></div>`);
+  newsPanel(list.filter(c => c.phone), orders, prods, vip);
   $('#vt').onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.addVoucherType(f.title, +f.amount, +f.days)) };
   $$('[data-vt]').forEach(b => b.onclick = () => confirmDlg('ลบแบบบัตรนี้ (บัตรที่ให้ลูกค้าไปแล้วยังใช้ได้)', () => api.removeVoucherType(+b.dataset.vt)));
   const draw = () => {

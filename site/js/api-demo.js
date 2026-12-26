@@ -48,6 +48,10 @@ function demoApi() {
   const A = {
     demo: true, setRole(r) { S.role = r; save() }, reset() { seed() },
     settings: () => clone(S.settings), products: () => clone(S.products), bestSellers: () => { const n = {}; S.orders.filter(o => !['new', 'cancelled'].includes(o.status)).forEach(o => o.items.forEach(i => { const p = V(i.variant_id)[1]?.id; if (p) n[p] = (n[p] || 0) + i.qty })); return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 8).map(Number) }, costs: () => clone(S.costs),
+    removeSizes(pid, color, sizes) {
+      need('owner', 'sales', 'stock'); const p = S.products.find(x => x.id === pid); if (!p || !sizes.length) fail('bad_input');
+      p.variants.filter(v => v.active && (!color || v.color === color) && sizes.includes(v.size)).forEach(v => { if (v.stock) move(v.id, 'adjust', -v.stock, 'ลบไซซ์ออกจากรุ่น'); v.active = false });
+    },
     addSizes(pid, color, sizes, qty) {
       need('owner', 'sales', 'stock'); const p = S.products.find(x => x.id === pid); if (!p || !color.trim() || !sizes.length || !(qty >= 0)) fail('bad_input');
       const costs = p.variants.map(v => S.costs[v.id]).filter(Boolean), c = costs.length ? Math.round(costs.reduce((a, b) => a + b, 0) / costs.length) : 0;

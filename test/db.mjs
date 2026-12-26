@@ -215,4 +215,11 @@ await bad(f(null,'add_review',JSON.stringify({...m_r,photos:['<x>']})),/bad_inpu
 await f(null,'add_review',JSON.stringify({...m_r,photos:['data:image/jpeg;base64,AAAA']}));
 assert.equal(Object.keys(await f(null,'review_photos',m_o.product_id)).length,1);
 ok('รีวิวแนบรูปได้ และคลิปรับเฉพาะไฟล์ของร้าน');
+await db.exec('reset role');
+await db.exec(fs.readFileSync(new URL('../db/removesize.sql',import.meta.url),'utf8'));
+await bad(f('accountant','remove_sizes',pidA,'',JSON.stringify(['45'])),/forbidden/);
+assert.equal(await f('stock','remove_sizes',pidA,'ดำ',JSON.stringify(['45'])),1);
+await db.exec('reset role');
+assert.deepEqual((await db.query("select active,stock from variants where product_id=$1 and color='ดำ' and size='45'",[pidA])).rows[0],{active:false,stock:0});
+ok('ลบไซซ์ที่ยังมีตัวเลขสต็อกได้');
 console.log(n,'passed');

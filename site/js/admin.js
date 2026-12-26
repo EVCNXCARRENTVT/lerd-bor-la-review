@@ -219,10 +219,11 @@ async function viewStock() {
     const q = (A.sq || '').toLowerCase();
     $('#sl').innerHTML = prods.filter(p => (p.active || p.variants.some(v => v.stock)) && [p.code, p.name].join(' ').toLowerCase().includes(q) && (!A.onlyLow || low.some(x => x[1] === p))).map(p => {
       const vs = p.variants.filter(v => v.active), sizes = uniq(vs.map(v => v.size)).sort(sizeSort), colors = uniq(vs.map(v => v.color));
-      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p>${is('owner', 'sales', 'stock') ? `<button class="small main" data-add-size="${p.id}">+ เพิ่มไซซ์ / สี</button>` : ''}${is('owner', 'sales') ? ` <button class="small" data-media="${p.id}">รูป / คลิป</button>` : ''}</div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
+      return `<section class="panel"><div class="shead"><span class="pic">${picture(p)}</span><div><h2>${esc(p.code)} ${esc(p.name)}</h2><p class="sm">ราคา ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้ง'}</p>${is('owner', 'sales', 'stock') ? `<button class="small main" data-add-size="${p.id}">+ เพิ่มไซซ์ / สี</button> <button class="small danger" data-del-size="${p.id}">ลบไซซ์</button>` : ''}${is('owner', 'sales') ? ` <button class="small" data-media="${p.id}">รูป / คลิป</button>` : ''}</div></div><div class="scroll"><table class="mx"><tr><th>สี / ไซซ์</th>${sizes.map(s => `<th>${esc(s)}</th>`).join('')}</tr>${colors.map(c => `<tr><th>${esc(c)}</th>${sizes.map(s => { const v = vs.find(v => v.color === c && v.size === s); return `<td>${v ? `<button data-st="${v.id}" class="${!v.stock ? 'z' : v.stock <= +A.set.low_stock ? 'lo' : ''}"${can ? '' : ' disabled'} aria-label="${esc(c)} ${esc(s)} เหลือ ${v.stock}">${v.stock}</button>` : ''}</td>` }).join('')}</tr>`).join('')}</table></div></section>`;
     }).join('') || '<p class="empty">ไม่พบรุ่นที่ตรง</p>';
     $$('[data-st]').forEach(b => b.onclick = () => stockDlg(...vmap.get(+b.dataset.st), costs));
     $$('[data-media]').forEach(b => b.onclick = () => { productForm(prods.find(p => p.id === +b.dataset.media)); setTimeout(() => $('#p-img')?.scrollIntoView({block: 'center'}), 100) });
+    $$('[data-del-size]').forEach(b => b.onclick = () => removeDlg(prods.find(p => p.id === +b.dataset.delSize)));
     $$('[data-add-size]').forEach(b => b.onclick = () => sizeDlg(prods.find(p => p.id === +b.dataset.addSize)));
   };
   if ($('#addP')) $('#addP').onclick = async () => { history.replaceState(null, '', location.pathname + location.search + '#admin-products'); await renderAdmin(); $('#newP')?.click() };
@@ -238,6 +239,18 @@ function sizeDlg(p) {
     <label class="f">จำนวนที่เพิ่ม ต่อไซซ์<input type="number" name="qty" id="as-q" min="0" max="999" value="1" required></label>
     <p class="sm mute">ไซซ์ที่มีอยู่แล้วจะบวกจำนวนเพิ่มให้</p><p class="err"></p><button class="main">เพิ่มเข้าสต็อก</button></form>`, true);
   $('#as', d).onsubmit = e => { e.preventDefault(); const f = formData(e.target); act(e.submitter, () => api.addSizes(p.id, f.color.trim(), parseSizes(f.sizes), +f.qty)) };
+}
+function removeDlg(p) {
+  const vs = p.variants.filter(v => v.active), colors = uniq(vs.map(v => v.color)), sizes = uniq(vs.map(v => v.size)).sort(sizeSort);
+  const d = dialog(`${head('ลบไซซ์ · ' + p.code)}<form class="stackv" id="rs">
+    ${colors.length > 1 ? `<label class="f">สี<select name="color" id="rs-c"><option value="">ทุกสี</option>${colors.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>` : ''}
+    <b>ติ๊กไซซ์ที่รุ่นนี้ไม่มี</b><div class="row">${sizes.map(s => `<label class="c"><input type="checkbox" name="s" value="${esc(s)}"> ${esc(s)}</label>`).join('')}</div>
+    <p class="sm mute">ไซซ์ที่ลบจะหายจากหน้าร้าน จำนวนที่ค้างจะถูกตัดเป็น 0 ถ้าลบผิด กด "+ เพิ่มไซซ์ / สี" ใส่กลับได้</p><p class="err"></p><button class="main">ลบไซซ์ที่เลือก</button></form>`, true);
+  $('#rs', d).onsubmit = e => {
+    e.preventDefault(); const picked = $$('[name=s]:checked', d).map(x => x.value);
+    if (!picked.length) return toast('ติ๊กไซซ์ที่จะลบก่อน');
+    act(e.submitter, () => api.removeSizes(p.id, $('#rs-c', d)?.value || '', picked), 'ลบไซซ์แล้ว');
+  };
 }
 function stockDlg(v, p, costs) {
   const money_ = is('owner', 'accountant');

@@ -15,6 +15,7 @@ function liveApi(cfg) {
       const m = new Map(p.map(x => [x.id, {...x, variants: [], reviews: []}])); v.forEach(x => m.get(x.product_id)?.variants.push(x)); r.forEach(x => m.get(x.product_id)?.reviews.push(x)); return [...m.values()];
     },
     bestSellers: () => rpc('best_sellers'),
+    removeSizes: (id, color, sizes) => rpc('remove_sizes', {p_product: id, p_color: color, p_sizes: sizes}),
     addSizes: (id, color, sizes, qty) => rpc('add_sizes', {p_product: id, p_color: color, p_sizes: sizes, p_qty: qty}),
     voucherTypes: () => rpc('voucher_types'), addVoucherType: (t, a, d) => rpc('add_voucher_type', {p_title: t, p_amount: a, p_days: d}), removeVoucherType: id => rpc('remove_voucher_type', {p_id: id}),
     allExpenses: async (a, b) => { const out = []; for (let i = 0; ; i += 1000) { const page = un(await sb.from('expenses').select('spent_on,amount_lak').gte('spent_on', a).lte('spent_on', b).order('id').range(i, i + 999)); out.push(...page); if (page.length < 1000) return out } },

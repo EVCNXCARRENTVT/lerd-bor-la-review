@@ -75,7 +75,8 @@ function shoe(type, color) {
   const [d, under, over] = S[type] || S.heels;
   return `<svg viewBox="0 0 290 190" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs><ellipse cx="146" cy="174" rx="130" ry="6" fill="#0002"/>${under}<path d="${d}" fill="${c}"/><path d="${d}" fill="url(#${id})"/>${over}</svg>`;
 }
-const picture = (p, color) => imgUrl(p.image_url) ? `<img src="${imgUrl(p.image_url)}" alt="" loading="lazy">` : shoe(p.category, color || p.variants.find(v => v.active !== false)?.hex);
+const colorImg = (p, c) => imgUrl(p.color_images?.[c]) ? p.color_images[c] : p.image_url;
+const picture = (p, color, name) => imgUrl(colorImg(p, name)) ? `<img src="${imgUrl(colorImg(p, name))}" alt="" loading="lazy">` : shoe(p.category, color || p.variants.find(v => v.active !== false)?.hex);
 const uniq = a => [...new Set(a)];
 const sizeSort = (a, b) => a.localeCompare(b, 'en', {numeric: true});
 const SHOES = ['heels', 'sandals', 'flats', 'sneakers', 'boots', 'wedges'], CATS = [...SHOES, 'dress', 'tops', 'bottoms', 'bags', 'accessories', 'beauty', 'other'];

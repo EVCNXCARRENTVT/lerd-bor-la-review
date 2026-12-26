@@ -88,13 +88,13 @@ function orderWhere(o) {
 // แถวสินค้าในออเดอร์: รูป รหัส สี ไซซ์ จำนวน ราคา ให้คนแพ็กหยิบไม่ผิด
 function itemRow(i) {
   const p = (A.prods || []).find(p => p.variants.some(v => v.id === i.variant_id)), v = p?.variants.find(v => v.id === i.variant_id);
-  return `<div class="oline">${p && imgUrl(p.image_url) ? `<button class="pic" data-zoom="${p.id}" aria-label="ดูรูปใหญ่ ${esc(i.name)}">${picture(p, v?.hex)}</button>` : `<span class="pic">${p ? picture(p, v?.hex) : ''}</span>`}
+  return `<div class="oline">${p && imgUrl(p.image_url) ? `<button class="pic" data-zoom="${p.id}" data-color="${esc(v?.color)}" aria-label="ดูรูปใหญ่ ${esc(i.name)}">${picture(p, v?.hex, v?.color)}</button>` : `<span class="pic">${p ? picture(p, v?.hex, v?.color) : ''}</span>`}
     <div><b>${esc(i.name)}</b><div class="sm mute">${esc(p?.code || '')}</div><div class="attr"><span>สี <b>${esc(i.color)}</b></span><span>ไซซ์ <b>${esc(i.size)}</b></span><span class="q">× ${i.qty}</span></div>
     <div class="sm">${fmt(i.price_lak)}${i.qty > 1 ? ` · รวม ${fmt(i.price_lak * i.qty)}` : ''}</div></div></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-zoom]'); if (!b) return;
-  const p = (A.prods || []).find(p => p.id === +b.dataset.zoom); if (p) dialog(`${head(p.code + ' ' + p.name)}<div class="zoom">${picture(p)}</div>`, true);
+  const p = (A.prods || []).find(p => p.id === +b.dataset.zoom); if (p) dialog(`${head(p.code + ' ' + p.name)}<div class="zoom">${picture(p, undefined, b.dataset.color)}</div>`, true);
 });
 
 function orderCard(o) {
@@ -175,7 +175,7 @@ async function viewPos() {
   const results = () => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = all.filter(([v, p]) => words.every(w => [p.code, p.name, v.color, v.size].join(' ').toLowerCase().includes(w)));
-    $('#pl').innerHTML = hits.slice(0, 30).map(([v, p]) => `<div class="li"><span class="pic">${picture(p, v.hex)}</span><div><b>${esc(p.code)}</b> ${esc(p.name)}<div class="sm mute">${esc(v.color)} · ไซซ์ ${esc(v.size)} · เหลือ ${v.stock} · ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้งราคา'}</div></div><button class="small" data-add="${v.id}"${+p.price_lak ? '' : ' disabled'}>เพิ่ม</button></div>`).join('') + (hits.length > 30 ? `<p class="sm mute">พบ ${hits.length} รายการ พิมพ์เพิ่มเพื่อกรอง</p>` : hits.length ? '' : '<p class="empty">ไม่พบสินค้าที่มีของ</p>');
+    $('#pl').innerHTML = hits.slice(0, 30).map(([v, p]) => `<div class="li"><span class="pic">${picture(p, v.hex, v.color)}</span><div><b>${esc(p.code)}</b> ${esc(p.name)}<div class="sm mute">${esc(v.color)} · ไซซ์ ${esc(v.size)} · เหลือ ${v.stock} · ${+p.price_lak ? fmt(p.price_lak) : 'ยังไม่ตั้งราคา'}</div></div><button class="small" data-add="${v.id}"${+p.price_lak ? '' : ' disabled'}>เพิ่ม</button></div>`).join('') + (hits.length > 30 ? `<p class="sm mute">พบ ${hits.length} รายการ พิมพ์เพิ่มเพื่อกรอง</p>` : hits.length ? '' : '<p class="empty">ไม่พบสินค้าที่มีของ</p>');
     $$('[data-add]').forEach(b => b.onclick = () => { const id = +b.dataset.add, v = all.find(x => x[0].id === id)[0], i = A.pos.find(i => i.variant_id === id); if (i) i.qty = Math.min(i.qty + 1, v.stock); else A.pos.push({variant_id: id, qty: 1}); bill() });
   };
   const keep = {};
@@ -262,7 +262,7 @@ async function shrink(file) {
 }
 function productForm(p) {
   const vs = p?.variants.filter(v => v.active) || [];
-  const colors = uniq(vs.map(v => v.color)).map(c => ({color: c, hex: vs.find(v => v.color === c).hex}));
+  const colors = uniq(vs.map(v => v.color)).map(c => ({color: c, hex: vs.find(v => v.color === c).hex, img: p.color_images?.[c] || ''}));
   if (!colors.length) colors.push({color: '', hex: '#1d1a1c'});
   let imgs = [p?.image_url, ...(p?.images || [])].filter(Boolean);
   const d = dialog(`${head(p ? 'แก้ไข ' + p.code : 'เพิ่มรุ่นใหม่')}<form class="stackv" id="pf">
@@ -276,7 +276,8 @@ function productForm(p) {
     <label class="f">ไซซ์ (คั่นด้วยเว้นวรรค)<input name="sizes" id="p-sizes" required value="${esc(uniq(vs.map(v => v.size)).sort(sizeSort).join(' ') || sizesFor(p?.category || CATS[0]))}"></label>
     <label class="c"><input type="checkbox" name="active" id="p-active"${p?.active === false ? '' : ' checked'}> แสดงในหน้าร้าน</label><p class="err" role="alert"></p><button class="main">บันทึกสินค้า</button></form>`);
   const drawC = () => {
-    $('#cl').innerHTML = colors.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input type="color" data-i="${i}" data-k="hex" value="${hex(c.hex)}" aria-label="เฉดสี"><input data-i="${i}" data-k="color" value="${esc(c.color)}" placeholder="ชื่อสี เช่น ดำ" required aria-label="ชื่อสี"><button type="button" class="small danger" data-rm="${i}"${colors.length < 2 ? ' disabled' : ''}>เอาออก</button></div>`).join('');
+    $('#cl').innerHTML = colors.map((c, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input type="color" data-i="${i}" data-k="hex" value="${hex(c.hex)}" aria-label="เฉดสี"><input data-i="${i}" data-k="color" value="${esc(c.color)}" placeholder="ชื่อสี เช่น ดำ" required aria-label="ชื่อสี">${imgs.length > 1 ? `<select data-ci="${i}" aria-label="รูปของสีนี้" style="width:auto"><option value="">รูปของสี</option>${imgs.map((u, n) => `<option value="${esc(u)}"${u === c.img ? ' selected' : ''}>รูปที่ ${n + 1}</option>`).join('')}</select>` : ''}<button type="button" class="small danger" data-rm="${i}"${colors.length < 2 ? ' disabled' : ''}>เอาออก</button></div>`).join('');
+    $$('[data-ci]').forEach(e => e.onchange = () => colors[e.dataset.ci].img = e.value);
     $$('#cl input').forEach(e => e.oninput = () => colors[e.dataset.i][e.dataset.k] = e.value);
     $$('[data-rm]').forEach(b => b.onclick = () => { colors.splice(+b.dataset.rm, 1); drawC() });
   };
@@ -286,6 +287,7 @@ function productForm(p) {
     $('#il').innerHTML = imgs.map((u, i) => `<span class="th"><button type="button" data-main="${i}" class="${i ? '' : 'on'}" aria-label="ตั้งเป็นรูปหลัก"><img src="${imgUrl(u)}" alt=""></button><button type="button" class="small danger" data-del="${i}" aria-label="เอารูปออก">×</button></span>`).join('');
     $$('[data-main]', d).forEach(b => b.onclick = () => { imgs.unshift(...imgs.splice(+b.dataset.main, 1)); drawI() });
     $$('[data-del]', d).forEach(b => b.onclick = () => { imgs.splice(+b.dataset.del, 1); drawI() });
+    drawC();
   };
   drawI();
   let clip = p?.video_url || '';
@@ -306,7 +308,7 @@ function productForm(p) {
     e.preventDefault(); const f = formData(e.target), sizes = uniq(f.sizes.split(/[\s,]+/).filter(Boolean));
     delete f.sizes;
     act(e.submitter, async () => { const pid = await api.saveProduct({...f, id: p?.id ?? null, price_lak: +f.price_lak, old_price_lak: +f.old_price_lak > +f.price_lak ? +f.old_price_lak : null, cost_lak: +f.cost_lak || 0, image_url: imgs[0] || '', active: f.active === 'on',
-      variants: colors.filter(c => c.color.trim()).flatMap(c => sizes.map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setImages(pid, imgs.slice(1)); if (clip !== (p?.video_url || '')) await api.setVideo(pid, clip) }, 'บันทึกสินค้าแล้ว');
+      variants: colors.filter(c => c.color.trim()).flatMap(c => sizes.map(size => ({color: c.color.trim(), hex: c.hex, size})))}); await api.setImages(pid, imgs.slice(1)); await api.setColorImages(pid, Object.fromEntries(colors.filter(c => c.color.trim() && imgs.includes(c.img)).map(c => [c.color.trim(), c.img]))); if (clip !== (p?.video_url || '')) await api.setVideo(pid, clip) }, 'บันทึกสินค้าแล้ว');
   };
 }
 

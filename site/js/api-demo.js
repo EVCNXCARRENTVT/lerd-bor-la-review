@@ -113,6 +113,7 @@ function demoApi() {
     uploadVideo: f => URL.createObjectURL(f),
     setVideo(pid, url) { need('owner', 'sales'); S.products.find(p => p.id === pid).video_url = url },
     reviewPhotos(pid) { const p = S.products.find(p => p.id === pid); return Object.fromEntries((p?.reviews || []).filter(r => r.photos?.length).map(r => [r.id, r.photos])) },
+    setColorImages(pid, map) { need('owner', 'sales'); S.products.find(p => p.id === pid).color_images = map },
     setImages(pid, images) { need('owner', 'sales'); S.products.find(p => p.id === pid).images = images },
     setQr(url) { need('owner'); S.settings.qr_url = url },
     uploadSlip: b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b) }), slipUrl: path => path,

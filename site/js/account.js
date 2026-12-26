@@ -8,9 +8,11 @@ const stars = n => `<span class="stars" aria-label="${n}/5">${'★'.repeat(Math.
 const rated = p => (p.reviews || []).filter(r => r.visible !== false);
 const avg = l => l.reduce((a, r) => a + r.rating, 0) / l.length;
 
-function productDlg(p, color, size, shot = 0, qty = 1) {
+function productDlg(p, color, size, shot, qty = 1) {
   const vs = live(p), colors = uniq(vs.map(v => v.color)), imgs = [p.image_url, ...(p.images || [])].filter(imgUrl), sale = priced(p), rv = rated(p), clip = vidUrl(p.video_url);
   color ||= (vs.find(v => v.stock > 0) || vs[0])?.color;
+  const shotOf = c => Math.max(0, imgs.indexOf(colorImg(p, c)));
+  shot ??= shotOf(color);
   const mine = vs.filter(v => v.color === color).sort((a, b) => sizeSort(a.size, b.size)), v = mine.find(v => v.size === size), real = colors.some(c => c !== 'ตามรูป'), off = offPct(p), fav = favs.includes(p.id);
   if (v && sale) qty = Math.max(1, Math.min(qty, v.stock));
   const d = dialog(`${head(pname(p))}<div class="pd"><div class="gal">
@@ -18,7 +20,7 @@ function productDlg(p, color, size, shot = 0, qty = 1) {
     <div class="pic">${clip && shot === imgs.length ? `<video src="${clip}" controls autoplay muted playsinline></video>` : imgs.length ? `<img src="${imgUrl(imgs[shot] || imgs[0])}" alt="${esc(pname(p))}">` : picture(p, mine[0]?.hex)}</div></div>
     <div class="stackv"><p class="mute sm">SKU: ${esc(p.code)}${rv.length ? ` · ${stars(avg(rv))} (${rv.length})` : ''}</p>
     ${sale ? `<p class="bigp">${show(p.price_lak)}${off ? ` <s>${show(p.old_price_lak)}</s> <em>-${off}%</em>` : ''}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}
-    ${real ? `<div class="stackv"><span><b>${t('color')}:</b> ${esc(color)}</span><div class="opt">${colors.map(c => `<button data-c="${esc(c)}" class="${c === color ? 'on' : ''}" aria-pressed="${c === color}"><i style="background:${hex(vs.find(v => v.color === c).hex)}"></i>${esc(c)}</button>`).join('')}</div></div>` : ''}
+    ${real ? `<div class="stackv"><span><b>${t('color')}:</b> ${esc(color)}</span><div class="opt">${colors.map(c => `<button data-c="${esc(c)}" class="${c === color ? 'on' : ''}" aria-pressed="${c === color}">${imgUrl(p.color_images?.[c]) ? `<img src="${imgUrl(p.color_images[c])}" alt="">` : `<i style="background:${hex(vs.find(v => v.color === c).hex)}"></i>`}${esc(c)}</button>`).join('')}</div></div>` : ''}
     <div class="stackv"><span><b>${t('size')}</b></span><div class="opt pill">${mine.map(m => `<button data-s="${esc(m.size)}" class="${m === v ? 'on' : ''}" aria-pressed="${m === v}"${sale && !m.stock ? ' disabled' : ''}>${esc(m.size)}</button>`).join('')}</div>
     <span class="sm mute">${!sale ? '&nbsp;' : v ? (v.stock <= +SET.low_stock ? t('left', v.stock) : '&nbsp;') : mine.some(m => m.stock) ? t('pick') : t('sold')}</span></div>
     <div class="row"><b>${tm('qty')}:</b><div class="qty"><button data-n="-1" aria-label="ลด"${qty <= 1 ? ' disabled' : ''}>−</button><b>${qty}</b><button data-n="1" aria-label="เพิ่ม"${v && qty < v.stock ? '' : ' disabled'}>+</button></div></div>
@@ -29,7 +31,7 @@ function productDlg(p, color, size, shot = 0, qty = 1) {
   if (rv.length) showReviewPhotos(p.id, d);
   const again = (c, s, i, n) => productDlg(p, c, s, i, n);
   $$('[data-shot]', d).forEach(b => b.onclick = () => again(color, size, +b.dataset.shot, qty));
-  $$('[data-c]', d).forEach(b => b.onclick = () => again(b.dataset.c, size, shot, qty));
+  $$('[data-c]', d).forEach(b => b.onclick = () => again(b.dataset.c, size, p.color_images?.[b.dataset.c] ? shotOf(b.dataset.c) : shot, qty));
   $$('[data-s]', d).forEach(b => b.onclick = () => again(color, b.dataset.s, shot, qty));
   $$('[data-n]', d).forEach(b => b.onclick = () => again(color, size, shot, qty + +b.dataset.n));
   $('#hb', d).onclick = () => { favs = fav ? favs.filter(x => x !== p.id) : [...favs, p.id]; mem.set('lbl-fav', favs); drawGrid(); again(color, size, shot, qty) };
@@ -55,7 +57,7 @@ function totals(method, zone = 0) {
   const row = (a, b) => `<span>${a}</span><span>${b}</span>`;
   return {rows, all, html: `<div class="sum num">${method ? row(t('sub'), show(sub)) : ''}${off ? row(tm('voucher'), '-' + show(off)) : ''}${!method ? '' : (cod ? row(tm('codFee'), show(codFee(sub))) : '') + row(zone ? tm('express') : t('ship'), ship ? show(ship) : t('free'))}<span class="t">${method ? t('total') : t('sub')}</span><span class="t">${show(all)}</span></div>${method ? '' : `<p class="sm mute">${tm('feeLater')}</p>`}`};
 }
-const lines = (rows, edit) => `<div>${rows.map(({x: [v, p], qty}) => `<div class="li"><span class="pic">${picture(p, v.hex)}</span><div><b>${esc(pname(p))}</b><div class="sm mute">${v.color === 'ตามรูป' ? '' : esc(v.color) + ' · '}${t('size')} ${esc(v.size)} · ${show(p.price_lak)}</div></div>${edit ? `<div class="qty"><button data-q="-1" data-v="${v.id}" aria-label="ลด">−</button><b>${qty}</b><button data-q="1" data-v="${v.id}" aria-label="เพิ่ม"${qty >= v.stock ? ' disabled' : ''}>+</button></div>` : `<b>× ${qty}</b>`}<button type="button" class="link rm" data-rm="${v.id}">${tm('remove')}</button></div>`).join('')}</div>`;
+const lines = (rows, edit) => `<div>${rows.map(({x: [v, p], qty}) => `<div class="li"><span class="pic">${picture(p, v.hex, v.color)}</span><div><b>${esc(pname(p))}</b><div class="sm mute">${v.color === 'ตามรูป' ? '' : esc(v.color) + ' · '}${t('size')} ${esc(v.size)} · ${show(p.price_lak)}</div></div>${edit ? `<div class="qty"><button data-q="-1" data-v="${v.id}" aria-label="ลด">−</button><b>${qty}</b><button data-q="1" data-v="${v.id}" aria-label="เพิ่ม"${qty >= v.stock ? ' disabled' : ''}>+</button></div>` : `<b>× ${qty}</b>`}<button type="button" class="link rm" data-rm="${v.id}">${tm('remove')}</button></div>`).join('')}</div>`;
 const bindRemove = (d, redraw) => $$('[data-rm]', d).forEach(b => b.onclick = () => { cart = cart.filter(i => i.variant_id !== +b.dataset.rm); saveCart(); redraw() });
 function cartDlg() {
   const {rows, html} = totals();
@@ -177,7 +179,7 @@ async function buysDlg(view = 'all') {
   const badge = o => tm(o.status === 'cancelled' ? 'p_cancel' : BUY.pay[2](o) ? 'p_pay' : o.status === 'shipping' ? 'p_get' : o.status === 'delivered' ? 'p_ok' : 'p_send');
   const line = (o, n, i, k) => {
     const p = PRODS.find(p => p.id === i.product_id);
-    return `<div class="bline"><span class="pic">${p ? picture(p) : ''}</span><div><b>${esc(i.name)}</b><div class="row sp sm mute"><span>${i.color === 'ตามรูป' ? '' : esc(i.color) + ' · '}${t('size')} ${esc(i.size)}</span><span>×${i.qty}</span></div></div></div>
+    return `<div class="bline"><span class="pic">${p ? picture(p, undefined, i.color) : ''}</span><div><b>${esc(i.name)}</b><div class="row sp sm mute"><span>${i.color === 'ตามรูป' ? '' : esc(i.color) + ' · '}${t('size')} ${esc(i.size)}</span><span>×${i.qty}</span></div></div></div>
       <div class="bact">${p ? `<button class="small" data-prod="${p.id}">${tm('again')}</button>` : ''}${o.status === 'delivered' && !i.reviewed ? `<button class="small hot" data-rv="${n}|${k}">${tm('p_rate')}</button>` : ''}</div>`;
   };
   const card = ([o, n]) => `<article class="myo stackv"><div class="row sp"><b>${esc(o.no)}</b><b class="st">${badge(o)}</b></div>

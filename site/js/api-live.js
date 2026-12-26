@@ -25,7 +25,7 @@ function liveApi(cfg) {
     register: (n, ph, pin) => rpc('customer_register', {p_name: n, p_phone: ph, p_pin: pin}), login: (ph, pin) => rpc('customer_login', {p_phone: ph, p_pin: pin}),
     account: t => rpc('customer_me', {p_token: t}), saveAccount: (t, n, a) => rpc('customer_save', {p_token: t, p_name: n, p_address: a}), logout: t => rpc('customer_logout', {p_token: t}), cancelOrder: (t, id) => rpc('customer_cancel', {p_token: t, p_id: id}),
     addReview: p => rpc('add_review', {p}), setReview: (id, v) => rpc('set_review', {p_id: id, p_visible: v}),
-    setVideo: (id, url) => rpc('set_product_video', {p_id: id, p_url: url}), reviewPhotos: id => rpc('review_photos', {p_product: id}), setImages: (id, images) => rpc('set_product_images', {p_id: id, p_images: images}), setPin: (ph, pin) => rpc('set_customer_pin', {p_phone: ph, p_pin: pin}), track: (no, ph) => rpc('track_order', {p_no: no, p_phone: ph}),
+    setVideo: (id, url) => rpc('set_product_video', {p_id: id, p_url: url}), reviewPhotos: id => rpc('review_photos', {p_product: id}), setColorImages: (id, map) => rpc('set_color_images', {p_id: id, p_map: map}), setImages: (id, images) => rpc('set_product_images', {p_id: id, p_images: images}), setPin: (ph, pin) => rpc('set_customer_pin', {p_phone: ph, p_pin: pin}), track: (no, ph) => rpc('track_order', {p_no: no, p_phone: ph}),
     async me() {
       const {data: {session}} = await sb.auth.getSession(); if (!session) return null;
       return un(await sb.from('staff').select('*').eq('user_id', session.user.id).maybeSingle());

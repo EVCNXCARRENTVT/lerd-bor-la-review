@@ -230,3 +230,5 @@ img.qr{max-width:280px;width:100%;margin:auto;display:block}
 .catbox summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;cursor:pointer;list-style:none}.catbox summary::-webkit-details-marker{display:none}
 .catbox summary svg{width:22px;height:22px}.catbox summary span{margin-left:auto;color:var(--pink)}.catbox summary span::after{content:' ▾'}.catbox[open] summary span::after{content:' ▴'}
 .shop .catbox .circles{width:100%;margin:0;padding-top:4px}.circles button.on{background:none;color:var(--pink);font-weight:700}
+.catbox h3{margin:4px 16px 0;font-size:15px}.shop .catbox .circles{padding-bottom:14px}
+.catbox .allbtn{display:block;width:calc(100% - 32px);margin:0 16px 14px;min-height:40px}
